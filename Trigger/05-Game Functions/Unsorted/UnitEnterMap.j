@@ -197,6 +197,11 @@ library UnitEnterMap initializer init requires RandomShit, Functions, SummonInfo
             call AddSummonAbility(u, WILD_DEFENSE_SUMMON_ABILITY_ID, i2)
         endif
 
+        if summonTypeId == TENTACLE_1_UNIT_ID then
+            call UnitAddAbility(u, CLEAVING_TENTACLE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, CLEAVING_TENTACLE_ABILITY_ID, GetUnitAbilityLevel(hero, SUMMON_TENTACLE_ABILITY_ID))
+        endif
+
         if summonTypeId != 'h00O' and summonTypeId != 'hdhw' then
             if SummonHitPoints[pid] > 0 then
                 call BlzSetUnitMaxHP(u, BlzGetUnitMaxHP(u) + SummonHitPoints[pid] * 200)

@@ -102,17 +102,17 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
         //elseif abilId == TEARS_OF_ZAEL_ABILITY_ID then
             //call CastTearsOfZael(caster, x, y, lvl)
 
-        //Arcane Barrier
-        elseif abilId == ARCANE_BARRIER_ABILITY_ID then
-            call CastArcaneBarrier(caster, x, y, lvl)
+        //Static Barrier
+        elseif abilId == STATIC_BARRIER_ABILITY_ID then
+            call CastStaticBarrier(caster, x, y, lvl)
 
         //Mimicry
         elseif abilId == MIMICRY_ABILITY_ID then
             call CastMimicry(caster, GetSpellTargetUnit(), lvl)
 
-        //Singularity
-        elseif abilId == SINGULARITY_ABILITY_ID then
-            call CastSingularity(caster, x, y, lvl)
+        //Final Judgment
+        elseif abilId == FINAL_JUDGMENT_ABILITY_ID then
+            call CastFinalJudgment(caster, x, y, lvl)
 
         //Frozen Burst
         elseif abilId == FROZEN_BURST_ABILITY_ID then

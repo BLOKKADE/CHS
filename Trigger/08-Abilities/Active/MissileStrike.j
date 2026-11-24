@@ -4,8 +4,8 @@ library MissileStrike initializer Init
         // ===================== CONFIG =====================
         private constant integer MISSILE_DUMMY_ID         = 'uban' // large missile dummy unit-type (Locust = FALSE, needs sight radius, non-hero base)
 
-        private constant real    MISSILE_SPAWN_DIST     = 5250.  // spawns this far away, in a random direction
-        private constant real    MISSILE_SPEED          = 750.   // units/second, fixed
+        private constant real    MISSILE_SPAWN_DIST     = 10500.  // spawns this far away, in a random direction
+        private constant real    MISSILE_SPEED          = 1500.   // units/second, fixed
 
         private constant real    IMPACT_RADIUS          = 300.
         private constant real    IMPACT_DMG_PER_LVL     = 3000.
@@ -14,6 +14,17 @@ library MissileStrike initializer Init
         private constant real    PING_DURATION          = 1.0    // how long each ping stays visible
 
         private constant real    INTERVAL               = 0.03125
+
+        // ---- Burning ground ----
+        private constant real    BURN_DURATION          = 6.     // how long the fires last
+        private constant real    BURN_SPREAD            = 0.9    // fires spawn within this fraction of IMPACT_RADIUS
+        private constant string  SFX_BURN_BIG           = "Environment\\LargeBuildingFire\\LargeBuildingFire1.mdl"
+        private constant string  SFX_BURN_SMALL         = "Environment\\SmallBuildingFire\\SmallBuildingFire1.mdl"
+
+        // ---- Blight ----
+        private constant boolean APPLY_BLIGHT           = true
+        private constant real    BLIGHT_DURATION        = 0.     // 0 = permanent. If > 0, blight is removed after this many seconds
+                                                                 // (note: removal also clears any blight that was already there)
 
         // Confirmed-working impact effect (same one used by the marine drop-in's landing)
         private constant string  SFX_IMPACT             = "Abilities\\Spells\\Orc\\WarStomp\\WarStompCaster.mdl"
@@ -31,6 +42,7 @@ library MissileStrike initializer Init
 
         private hashtable MissileHash   = InitHashtable() // timer -> MissileInstance
         private hashtable ExplosionHash = InitHashtable() // timer -> ExplosionInstance
+        private hashtable BurnHash      = InitHashtable() // timer -> BurnInstance
     endglobals
 
     //==================================================================
@@ -44,8 +56,8 @@ library MissileStrike initializer Init
         return SquareRoot((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1))
     endfunction
 
-    private function IsValidEnemy takes unit u, player owner returns boolean
-        return GetWidgetLife(u) > 0.405 and IsUnitEnemy(u, owner) and (not IsUnitType(u, UNIT_TYPE_DEAD))
+    private function IsValidTarget takes unit u returns boolean
+        return GetWidgetLife(u) > 0.405 and (not IsUnitType(u, UNIT_TYPE_DEAD))
     endfunction
 
     private function PingForAllPlayers takes real x, real y, real duration returns nothing
@@ -60,6 +72,120 @@ library MissileStrike initializer Init
         call KillSoundWhenDone(snd)
         set snd = null
     endfunction
+
+    //==================================================================
+    // Burning ground: scatters fire effects across the blast radius and
+    // removes them (and optionally the blight) when the timer expires.
+    //==================================================================
+    private struct BurnInstance
+        real x
+        real y
+        player ownerPlayer
+        effect array fx[12]
+        integer fxCount
+        timer tmr
+
+        static method create takes player p, real x, real y returns thistype
+            local thistype this = thistype.allocate()
+            local integer i = 0
+            local real dist
+            local real ang
+            local real px
+            local real py
+            local string path
+
+            set .x           = x
+            set .y           = y
+            set .ownerPlayer = p
+            set .fxCount     = 12
+
+            // Blight the ground under the blast
+            if APPLY_BLIGHT then
+                call SetBlight(p, x, y, IMPACT_RADIUS, true)
+            endif
+
+            // Scatter fires (uniformly distributed across the circle)
+            loop
+                exitwhen i >= .fxCount
+                set dist = IMPACT_RADIUS * BURN_SPREAD * SquareRoot(GetRandomReal(0., 1.))
+                set ang  = GetRandomReal(0., 2. * bj_PI)
+                set px   = x + dist * Cos(ang)
+                set py   = y + dist * Sin(ang)
+
+                if ModuloInteger(i, 3) == 0 then
+                    set path = SFX_BURN_BIG
+                else
+                    set path = SFX_BURN_SMALL
+                endif
+                set .fx[i] = AddSpecialEffect(path, px, py)
+                set i = i + 1
+            endloop
+
+            set .tmr = CreateTimer()
+            call SaveInteger(BurnHash, GetHandleId(.tmr), 0, this)
+            if BLIGHT_DURATION > BURN_DURATION then
+                call TimerStart(.tmr, BURN_DURATION, false, function BurnInstance.onFireEndCallback)
+            else
+                call TimerStart(.tmr, BURN_DURATION, false, function BurnInstance.onFireEndCallback)
+            endif
+            return this
+        endmethod
+
+        method clearFires takes nothing returns nothing
+            local integer i = 0
+            loop
+                exitwhen i >= .fxCount
+                call DestroyEffect(.fx[i])
+                set .fx[i] = null
+                set i = i + 1
+            endloop
+        endmethod
+
+        // Called when the fires burn out
+        method onFireEnd takes nothing returns nothing
+            call .clearFires()
+
+            if APPLY_BLIGHT and BLIGHT_DURATION > 0. then
+                // Reuse the same timer for the remaining blight time
+                if BLIGHT_DURATION > BURN_DURATION then
+                    call TimerStart(.tmr, BLIGHT_DURATION - BURN_DURATION, false, function BurnInstance.onBlightEndCallback)
+                    return
+                else
+                    call SetBlight(.ownerPlayer, .x, .y, IMPACT_RADIUS, false)
+                endif
+            endif
+
+            call .cleanup()
+        endmethod
+
+        method onBlightEnd takes nothing returns nothing
+            call SetBlight(.ownerPlayer, .x, .y, IMPACT_RADIUS, false)
+            call .cleanup()
+        endmethod
+
+        method cleanup takes nothing returns nothing
+            call FlushChildHashtable(BurnHash, GetHandleId(.tmr))
+            call PauseTimer(.tmr)
+            call DestroyTimer(.tmr)
+            set .tmr = null
+            set .ownerPlayer = null
+            call .destroy()
+        endmethod
+
+        static method onFireEndCallback takes nothing returns nothing
+            local timer tmr = GetExpiredTimer()
+            local thistype this = LoadInteger(BurnHash, GetHandleId(tmr), 0)
+            call this.onFireEnd()
+            set tmr = null
+        endmethod
+
+        static method onBlightEndCallback takes nothing returns nothing
+            local timer tmr = GetExpiredTimer()
+            local thistype this = LoadInteger(BurnHash, GetHandleId(tmr), 0)
+            call this.onBlightEnd()
+            set tmr = null
+        endmethod
+    endstruct
 
     //==================================================================
     // Separate, independently-timed explosion effect. Scheduled once
@@ -97,13 +223,16 @@ library MissileStrike initializer Init
 
             call DestroyEffect(AddSpecialEffect(SFX_IMPACT, .targetX, .targetY))
 
+            // Burning ground + blight
+            call BurnInstance.create(.ownerPlayer, .targetX, .targetY)
+
             call GroupEnumUnitsInRange(g, .targetX, .targetY, IMPACT_RADIUS, null)
             loop
                 set u = FirstOfGroup(g)
                 exitwhen u == null
                 call GroupRemoveUnit(g, u)
 
-                if IsValidEnemy(u, .ownerPlayer) then
+                if IsValidTarget(u) then
                     call UnitDamageTarget(.caster, u, dmg, false, true, ATTACK_TYPE_NORMAL, DAMAGE_TYPE_MAGIC, WEAPON_TYPE_WHOKNOWS)
                 endif
             endloop
@@ -114,6 +243,7 @@ library MissileStrike initializer Init
             call PauseTimer(.tmr)
             call DestroyTimer(.tmr)
             set .caster = null
+            set .ownerPlayer = null
             call .destroy()
         endmethod
 

@@ -1,11 +1,15 @@
-library TentacleLine initializer Init
+library TentacleLine initializer Init requires GetObjectElement
 
     globals
         // ===================== CONFIG =====================
         private constant integer TENTACLE_UNIT_ID          = 'nfgt' // tentacle unit-type
 
-        private constant integer NUM_TENTACLES = 6
-        private constant real    LINE_RANGE    = 400.   // total length, centered on the cast point
+        private constant integer NUM_TENTACLES = 4      // base amount, before dark elements
+        private constant integer MAX_TENTACLES = 24     // hard cap (base + dark elements); also the dot array stride
+        private constant real    BASE_LINE_RANGE = 400. // line length with the base amount of tentacles
+
+        // Distance between tentacles. Fixed, so the line gets longer with every extra tentacle.
+        private constant real    TENTACLE_SPACING = BASE_LINE_RANGE / NUM_TENTACLES
 
         // Thicker lightning type for better visibility. If this doesn't look right,
         // try alternatives like "FORK" or "CHAL" from the Object Editor's lightning list.
@@ -24,13 +28,14 @@ library TentacleLine initializer Init
 
         unit     array AimCaster
         integer  array AimLevel
+        integer  array AimCount          // number of tentacles locked in for this aim
         boolean  array AimActive
         real     array AimCenterX
         real     array AimCenterY
         real     array AimAngle
         real     array AimAge
         lightning array AimLightning
-        effect   array AimPreviewFx // indexed as pid * 6 + i, up to 6 preview dots per player slot
+        effect   array AimPreviewFx // indexed as pid * MAX_TENTACLES + i
 
         private trigger MouseUpTrig
         private trigger MouseMoveTrig
@@ -47,25 +52,26 @@ library TentacleLine initializer Init
     private function ClearPreviewDots takes integer pid returns nothing
         local integer i = 0
         loop
-            exitwhen i >= NUM_TENTACLES
-            if AimPreviewFx[pid * 6 + i] != null then
-                call DestroyEffect(AimPreviewFx[pid * 6 + i])
-                set AimPreviewFx[pid * 6 + i] = null
+            exitwhen i >= MAX_TENTACLES
+            if AimPreviewFx[pid * MAX_TENTACLES + i] != null then
+                call DestroyEffect(AimPreviewFx[pid * MAX_TENTACLES + i])
+                set AimPreviewFx[pid * MAX_TENTACLES + i] = null
             endif
             set i = i + 1
         endloop
     endfunction
 
     private function UpdateIndicator takes integer pid returns nothing
+        local integer count = AimCount[pid]
         local real cx = AimCenterX[pid]
         local real cy = AimCenterY[pid]
         local real angle = AimAngle[pid]
-        local real halfLen = LINE_RANGE * 0.5
+        local real lineLen = TENTACLE_SPACING * count // grows with every extra tentacle
+        local real halfLen = lineLen * 0.5
         local real startX = cx - halfLen * Cos(angle)
         local real startY = cy - halfLen * Sin(angle)
         local real endX   = cx + halfLen * Cos(angle)
         local real endY   = cy + halfLen * Sin(angle)
-        local real spacing = LINE_RANGE / NUM_TENTACLES
         local integer i = 0
         local real offset
         local real px
@@ -75,17 +81,17 @@ library TentacleLine initializer Init
             call MoveLightningEx(AimLightning[pid], true, startX, startY, INDICATOR_HEIGHT, endX, endY, INDICATOR_HEIGHT)
         endif
 
-        // Reposition the 6 preview dots to match the current angle
+        // Reposition the preview dots to match the current angle and count
         loop
-            exitwhen i >= NUM_TENTACLES
-            set offset = -halfLen + (spacing * 0.5) + (i * spacing)
+            exitwhen i >= count
+            set offset = -halfLen + (TENTACLE_SPACING * 0.5) + (i * TENTACLE_SPACING)
             set px = cx + offset * Cos(angle)
             set py = cy + offset * Sin(angle)
 
-            if AimPreviewFx[pid * 6 + i] != null then
-                call DestroyEffect(AimPreviewFx[pid * 6 + i])
+            if AimPreviewFx[pid * MAX_TENTACLES + i] != null then
+                call DestroyEffect(AimPreviewFx[pid * MAX_TENTACLES + i])
             endif
-            set AimPreviewFx[pid * 6 + i] = AddSpecialEffect(SFX_PREVIEW_DOT, px, py)
+            set AimPreviewFx[pid * MAX_TENTACLES + i] = AddSpecialEffect(SFX_PREVIEW_DOT, px, py)
 
             set i = i + 1
         endloop
@@ -94,6 +100,12 @@ library TentacleLine initializer Init
     //==================================================================
     private function StartAim takes unit caster, real x, real y, integer lvl returns nothing
         local integer pid = GetPlayerId(GetOwningPlayer(caster))
+        // +1 tentacle per Dark element (change Element_Dark if your constant is named differently)
+        local integer count = NUM_TENTACLES + GetUnitElementCount(caster, Element_Dark)
+
+        if count > MAX_TENTACLES then
+            set count = MAX_TENTACLES
+        endif
 
         // Clean up any stray previous aim for this player, just in case
         if AimActive[pid] then
@@ -106,6 +118,7 @@ library TentacleLine initializer Init
 
         set AimCaster[pid]  = caster
         set AimLevel[pid]   = lvl
+        set AimCount[pid]   = count
         set AimActive[pid]  = true
         set AimCenterX[pid] = x
         set AimCenterY[pid] = y
@@ -116,16 +129,16 @@ library TentacleLine initializer Init
 
         call UpdateIndicator(pid) // draws the initial line + preview dots immediately
 
-        call DebugMsg("Tentacle aim started for pid=" + I2S(pid) + " at (" + R2S(x) + ", " + R2S(y) + ")")
+        call DebugMsg("Tentacle aim started for pid=" + I2S(pid) + " count=" + I2S(count) + " at (" + R2S(x) + ", " + R2S(y) + ")")
     endfunction
 
     private function SpawnTentacles takes integer pid returns nothing
         local unit caster = AimCaster[pid]
+        local integer count = AimCount[pid]
         local real angle  = AimAngle[pid]
         local real cx = AimCenterX[pid]
         local real cy = AimCenterY[pid]
-        local real halfLen = LINE_RANGE * 0.5
-        local real spacing = LINE_RANGE / NUM_TENTACLES
+        local real halfLen = TENTACLE_SPACING * count * 0.5
         local integer i = 0
         local real offset
         local real spawnX
@@ -133,8 +146,8 @@ library TentacleLine initializer Init
         local unit tentacle
 
         loop
-            exitwhen i >= NUM_TENTACLES
-            set offset = -halfLen + (spacing * 0.5) + (i * spacing) // centered, evenly spaced along the line
+            exitwhen i >= count
+            set offset = -halfLen + (TENTACLE_SPACING * 0.5) + (i * TENTACLE_SPACING) // centered, evenly spaced along the line
             set spawnX = cx + offset * Cos(angle)
             set spawnY = cy + offset * Sin(angle)
 

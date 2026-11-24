@@ -196,7 +196,7 @@ library HeroPassiveDesc initializer init requires HeroLvlTable, EconomyCreepBonu
         call InitHeroDesc(BEAST_MASTER_UNIT_ID, HeroPassive_SummonLimit, "18")
 
         call InitHeroDesc(FALLEN_RANGER_UNIT_ID, HeroPassive_Difficulty, "Difficulty: |cff00ff4cEASY|r" )
-        call InitHeroDesc(FALLEN_RANGER_UNIT_ID, HeroPassive_Icon, "ReplaceableTextures\\CommandButtons\\BTNBansheeRanger.blp" )
+        call InitHeroDesc(FALLEN_RANGER_UNIT_ID, HeroPassive_Icon, "ReplaceableTextures\\CommandButtons\\BTNRanger.blp" )
         call InitHeroDesc(FALLEN_RANGER_UNIT_ID, HeroPassive_Desc, "|cff00ffffPassive|r: Fear Aura: Reduces the armor of nearby enemies. 700 range. ")
         call InitHeroDesc(FALLEN_RANGER_UNIT_ID, HeroPassive_Lvlup, "|cffffff00Level Up Bonus|r: Fear Aura: +3 armor reduction." )
         call InitHeroDesc(FALLEN_RANGER_UNIT_ID, HeroPassive_SummonLimit, "24")

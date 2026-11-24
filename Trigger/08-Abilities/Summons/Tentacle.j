@@ -10,7 +10,7 @@ library Tentacle requires CustomState, SpellFormula
         call BlzSetUnitMaxHP(u, BlzGetUnitMaxHP(u) + totalLevel * 500)
         call BlzSetUnitArmor(u, BlzGetUnitArmor(u) + 5 * totalLevel)
 
-        call UnitAddAbility(u, CLEAVING_TENTACLE_ABILITY_ID)
-        call SetUnitAbilityLevel(u, CLEAVING_TENTACLE_ABILITY_ID, abilityLevel)
+        call UnitApplyTimedLife(u, 'BTLF', 40.00)
+
     endfunction
 endlibrary

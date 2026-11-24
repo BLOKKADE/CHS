@@ -1,4 +1,4 @@
-library Singularity initializer Init
+library FinalJudgment initializer Init requires AbilityData, IdLibrary
 
     globals
         // ===================== CONFIG =====================
@@ -6,15 +6,19 @@ library Singularity initializer Init
         // Put the same model you used on the dummy here (imported models work too).
         private constant string  SPHERE_MODEL        = "Abilities\\Weapons\\FaerieDragonMissile\\FaerieDragonMissile.mdl"
 
-        private constant integer SPHERE_COUNT        = 12
-        private constant real    RING_RADIUS         = 500.
+        private constant integer BASE_SPHERE_COUNT   = 10     // spheres at 0 Light elements
+        private constant integer SPHERES_PER_LIGHT   = 1      // extra spheres per Light element
+        private constant integer MAX_SPHERE_COUNT    = 60     // safety cap
+
+        private constant real    BASE_RING_RADIUS         = 500.  // ring radius at the base sphere count
+        private constant real    RING_RADIUS_PER_SPHERE   = 20.   // ring grows by this much per sphere above the base
 
         private constant real    SPAWN_STEP          = 25.
         private constant real    CLIFF_MARGIN        = 60.
         private constant real    MIN_SPAWN_DIST      = 60.
 
         private constant real    GROW_TIME           = 3.0
-        private constant real    START_SCALE         = 1.0   // effect scale is relative to the model's native size
+        private constant real    START_SCALE         = 0.5   // effect scale is relative to the model's native size
         private constant real    MAX_SCALE           = 5.0
 
         private constant real    MAX_SPEED           = 1000.
@@ -27,9 +31,15 @@ library Singularity initializer Init
 
         private constant real    FLY_HEIGHT          = 25.  // height above the terrain
 
-        private constant integer TINT_R              = 170
-        private constant integer TINT_G              = 60
-        private constant integer TINT_B              = 255
+        // ---- Bouncing ----
+        private constant boolean BOUNCE_OFF_BLOCKERS = true   // bounce off anything unwalkable (pathing blockers, cliffs, trees, buildings)
+                                                              // false = old behaviour (only cliffs on a different level)
+        private constant boolean ALLOW_OVER_WATER    = true   // deep water is unwalkable but floatable; spheres fly over it
+        private constant integer MAX_STUCK_TICKS     = 32     // ticks in a row blocked before the sphere dissipates (32 ticks = 1s)
+
+        private constant integer TINT_R              = 255
+        private constant integer TINT_G              = 255
+        private constant integer TINT_B              = 200
 
         private constant string  SFX_EXPLODE         = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareBoltImpact.mdl"
         private constant string  SFX_EXPLODE2        = "Abilities\\Spells\\Undead\\DarkRitual\\DarkRitualTarget.mdl"
@@ -52,6 +62,31 @@ library Singularity initializer Init
         endif
     endfunction
 
+    // Total Light element count of the caster, using the AbilityData library:
+    // the hero's unit type + every registered ability the hero currently has.
+    private function GetLightElementCount takes unit caster returns integer
+        local integer total = GetObjectElementCount(GetUnitTypeId(caster), Element_Light)
+        local integer i = 1
+        local integer abilCount = GetAbilityCount()
+        local integer abilId
+
+        loop
+            exitwhen i > abilCount
+            set abilId = GetAbilityFromIndex(i)
+            if GetUnitAbilityLevel(caster, abilId) > 0 then
+                set total = total + GetObjectElementCount(abilId, Element_Light)
+            endif
+            set i = i + 1
+        endloop
+
+        // "Absolute" abilities are not stored in the ability index, so check it separately
+        if GetUnitAbilityLevel(caster, ABSOLUTE_LIGHT_ABILITY_ID) > 0 then
+            set total = total + GetObjectElementCount(ABSOLUTE_LIGHT_ABILITY_ID, Element_Light)
+        endif
+
+        return total
+    endfunction
+
     private function IsValidEnemy takes unit u, player owner returns boolean
         return GetWidgetLife(u) > 0.405 and IsUnitEnemy(u, owner) and (not IsUnitType(u, UNIT_TYPE_DEAD))
     endfunction
@@ -61,19 +96,35 @@ library Singularity initializer Init
         return GetLocationZ(ZLoc)
     endfunction
 
-    // A move is blocked if the destination is unwalkable and on a different cliff level.
+    // Is the destination blocked for a sphere?
     private function IsBlocked takes real fromX, real fromY, real toX, real toY returns boolean
+        if BOUNCE_OFF_BLOCKERS then
+            // Unwalkable: ground pathing blockers, cliff walls, trees, buildings...
+            if IsTerrainPathable(toX, toY, PATHING_TYPE_WALKABILITY) then
+                // Deep water is unwalkable too, but floatable - let spheres cross it
+                if not (ALLOW_OVER_WATER and (not IsTerrainPathable(toX, toY, PATHING_TYPE_FLOATABILITY))) then
+                    return true
+                endif
+            endif
+            // Air pathing blockers and the edge of the map
+            if IsTerrainPathable(toX, toY, PATHING_TYPE_FLYABILITY) then
+                return true
+            endif
+            return false
+        endif
+
+        // Old behaviour: unwalkable AND on a different cliff level
         return IsTerrainPathable(toX, toY, PATHING_TYPE_WALKABILITY) and GetTerrainCliffLevel(toX, toY) != GetTerrainCliffLevel(fromX, fromY)
     endfunction
 
-    private function GetSpawnDist takes real cx, real cy, real angle returns real
+    private function GetSpawnDist takes real cx, real cy, real angle, real ringRadius returns real
         local real d = SPAWN_STEP
         local real x
         local real y
-        local real result = RING_RADIUS
+        local real result = ringRadius
 
         loop
-            exitwhen d > RING_RADIUS
+            exitwhen d > ringRadius
             set x = cx + d * Cos(angle)
             set y = cy + d * Sin(angle)
             if IsBlocked(cx, cy, x, y) then
@@ -104,6 +155,7 @@ library Singularity initializer Init
         real t
         real speed
         real traveled
+        integer stuckTicks
         integer phase
         timer tmr
 
@@ -125,6 +177,7 @@ library Singularity initializer Init
             set .t           = 0.
             set .speed       = 0.
             set .traveled    = 0.
+            set .stuckTicks  = 0
             set .phase       = 0
 
             set .fx = AddSpecialEffect(SPHERE_MODEL, sx, sy)
@@ -224,6 +277,7 @@ library Singularity initializer Init
             set ny = .y + .dirY * step
 
             if IsBlocked(.x, .y, nx, ny) then
+                // Bounce: flip whichever axis is blocked (both if it's a corner or unclear)
                 set blockX = IsBlocked(.x, .y, nx, .y)
                 set blockY = IsBlocked(.x, .y, .x, ny)
                 if blockX and (not blockY) then
@@ -236,7 +290,16 @@ library Singularity initializer Init
                 endif
                 set nx = .x
                 set ny = .y
+
+                // Trapped (e.g. boxed in by blockers): fizzle out instead of bouncing forever
+                set .stuckTicks = .stuckTicks + 1
+                if .stuckTicks >= MAX_STUCK_TICKS then
+                    call DestroyEffect(AddSpecialEffect(SFX_DISSIPATE, .x, .y))
+                    call .destroy()
+                    return
+                endif
             else
+                set .stuckTicks = 0
                 set .traveled = .traveled + step
             endif
 
@@ -275,15 +338,31 @@ library Singularity initializer Init
     endstruct
 
     //==================================================================
-    function CastSingularity takes unit caster, real x, real y, integer lvl returns nothing
+    function CastFinalJudgment takes unit caster, real x, real y, integer lvl returns nothing
         local integer i = 0
+        local integer count = BASE_SPHERE_COUNT + GetLightElementCount(caster) * SPHERES_PER_LIGHT
+        local real ringRadius
         local real angle
         local real dist
 
+        if count > MAX_SPHERE_COUNT then
+            set count = MAX_SPHERE_COUNT
+        endif
+        if count < 1 then
+            set count = 1
+        endif
+
+        // Ring grows slightly with every sphere above the base count
+        set ringRadius = BASE_RING_RADIUS + RING_RADIUS_PER_SPHERE * I2R(count - BASE_SPHERE_COUNT)
+        if ringRadius < MIN_SPAWN_DIST then
+            set ringRadius = MIN_SPAWN_DIST
+        endif
+
         loop
-            exitwhen i >= SPHERE_COUNT
-            set angle = (2. * bj_PI) * I2R(i) / I2R(SPHERE_COUNT)
-            set dist = GetSpawnDist(x, y, angle)
+            exitwhen i >= count
+            // Always 360 / count apart, so spacing stays equal at any sphere count
+            set angle = (2. * bj_PI) * I2R(i) / I2R(count)
+            set dist = GetSpawnDist(x, y, angle, ringRadius)
             call SphereInstance.create(caster, x + dist * Cos(angle), y + dist * Sin(angle), x, y, lvl)
             set i = i + 1
         endloop

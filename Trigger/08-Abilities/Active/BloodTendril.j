@@ -3,44 +3,53 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
     globals
         // ===================== CONFIG =====================
         // These must already exist as global constants:
-        //   BLOOD_TENDRIL_DEBUFF_ABILITY_ID   a dummy ability whose only job is to put that debuff on a unit (set up in the editor, see my notes)
+        //   BLOOD_TENDRIL_DEBUFF_ABILITY_ID   a dummy ability whose only job is to put that debuff on a unit
+        //   BLOOD_TENDRIL_BUFF_ID, BLOOD_TENDRIL_ABILITY_ID
 
         // The tendrils
-        private constant integer TENDRIL_COUNT       = 7
-        private constant real    ARC_DEGREES         = 30.     // the fan the tendrils spread across, evenly
-        private constant real    RANGE               = 600.    // how far a tendril travels before it fizzles
-        private constant real    TENDRIL_SPEED       = 400.
+        private constant integer BASE_TENDRILS       = 7       // tendrils with no Blood elements
+        private constant integer MAX_TENDRILS        = 32      // hard cap (base + Blood). If you change this, also change the array sizes in BloodCast
+        private constant real    DEGREES_PER_TENDRIL = 5.      // every tendril adds this much to the arc (7 * 5 = 35 degrees base)
+        private constant real    RANGE               = 1200.   // how far a tendril travels before it fades out
+        private constant real    TENDRIL_SPEED       = 300.
         private constant real    HIT_RADIUS          = 60.     // how close a tendril's tip has to come to a unit to hit it
 
-        // Chaining
-        private constant integer CHAINS_PER_TENDRIL  = 1       // how many times each tendril can jump on after hitting
-        private constant real    CHAIN_RANGE         = 400.    // how far a chain looks for its next target
-        private constant real    CHAIN_HIT_DIST      = 40.     // a chain hits once its tip is this close
+        // Multiple hits: a unit closer than this to the cast point can be hit by every tendril that passes through it.
+        // Further away, a unit is only hit once per cast (by the first tendril to reach it).
+        private constant real    MULTI_HIT_RANGE     = 300.
 
         // Damage
-        private constant real    HIT_PER_LEVEL       = 125.    // physical damage per ability level, on every tendril and chain
-        private constant real    DOT_PER_LEVEL       = 75.     // physical damage per ability level, every DOT_INTERVAL
+        private constant real    HIT_PER_LEVEL       = 125.    // physical damage per ability level
+        private constant real    HIT_ATTACK_FRACTION = 0.50    // plus this share of the hero's attack damage, on every hit
+        private constant real    DOT_PER_LEVEL       = 75.     // physical damage per ability level, per stack, every DOT_INTERVAL
         private constant real    DOT_INTERVAL        = 1.
-        private constant real    DOT_DURATION        = 8.
-        private constant real    BLOOD_BONUS_FRACTION = 0.10   // extra damage = this share of the hero's attack damage, per Blood element
-        private constant boolean BONUS_APPLIES_TO_DOT = true   // false = the Blood bonus only boosts the hit, not the bleeding
+        private constant real    DOT_DURATION        = 8.      // refreshed by every hit
+        private constant integer MAX_DOT_STACKS      = 0       // 0 = unlimited stacks
+        private constant real    DEBUFF_REAPPLY_GAP  = 0.5     // the debuff dummy is only recast this often per unit (or when the buff is missing)
         private constant string  DEBUFF_ORDER        = "slow"  // the order string of the dummy ability's base ability (Slow)
 
-        // Look. Each tendril is a rope of blood-red lightning from its source to a glistening droplet at its tip.
-        private constant string  ORB_MODEL           = "Abilities\\Weapons\\WaterElementalMissile\\WaterElementalMissile.mdl"
-        private constant real    MODEL_NATIVE_WIDTH  = 50.     // rough width of the orb model at scale 1. Tune if the orbs look off
-        private constant real    ORB_DIAMETER        = 36.
-        private constant string  ROPE_LIGHTNING      = "DRAL"
-        private constant real    ROPE_REFRESH_TIME   = 0.15    // each rope is rebuilt this often so it can't die off mid-flight
+        // Look. Each tendril is a travelling bundle of blood-red forked lightning.
+        private constant string  ROPE_LIGHTNING      = "CLPB"  // the forked red bolt. Alternatives: "FORK", "CHIM"
+        private constant integer LAYERS              = 3       // bolts drawn side by side per tendril (more = thicker). If you change this,
+                                                               // also change the rope array size in BloodCast to MAX_TENDRILS * LAYERS
+        private constant real    LAYER_SPREAD        = 16.     // sideways distance between neighbouring bolts in the bundle
+        private constant real    TAIL_PINCH          = 0.35    // the bundle is this fraction as wide at its tail (0 = comet, 1 = parallel)
+        private constant real    TRAIL_LENGTH        = 220.    // length of the travelling bolt
+        private constant real    ROPE_REFRESH_TIME   = 0.12    // bolts are rebuilt this often: fresh jagged shapes
         private constant real    ROPE_HEIGHT         = 80.
-        private constant real    LINGER_TIME         = 0.3     // a rope stays attached to what it hit for this long, fading
+        private constant real    FADE_TIME           = 0.8     // a tendril that reaches max range fades and retracts over this long
         private constant string  BLOOD_MODEL         = "Objects\\Spawnmodels\\Human\\HumanBlood\\HumanBloodFootman.mdl"
-        private constant integer BLOOD_RED           = 200
-        private constant integer BLOOD_GREEN         = 10
-        private constant integer BLOOD_BLUE          = 15
-        private constant real    BLOOD_RED_F         = 0.80    // the same red, as 0-1 values for lightning
+        private constant real    BLOOD_RED_F         = 0.80    // the red, as 0-1 values for lightning
         private constant real    BLOOD_GREEN_F       = 0.03
         private constant real    BLOOD_BLUE_F        = 0.06
+
+        // Cast effect: a corona of red bolts bursting out of the hero
+        private constant integer FLARE_BOLTS         = 10      // max 16 (array size in BloodCast)
+        private constant real    FLARE_TIME          = 0.5
+        private constant real    FLARE_INNER         = 40.     // radius the bolts start from
+        private constant real    FLARE_RADIUS        = 220.    // how far the corona reaches
+        private constant real    FLARE_HEIGHT        = 70.
+        private constant real    FLARE_SPIN          = 1.2     // radians the corona rotates over its lifetime
 
         private constant real    INTERVAL            = 0.03125
         // ====================================================
@@ -75,7 +84,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             */ and not BlzIsUnitInvulnerable(u)
     endfunction
 
-    // The hero's attack damage, for the Blood bonus: base damage + average of the dice + his strongest attribute.
+    // The hero's attack damage: base damage + average of the dice + his strongest attribute.
     // (Built from natives only. If you have your own "total attack damage" function that includes item bonuses,
     //  return it from here instead.)
     private function HeroAttackDamage takes unit u returns real
@@ -94,22 +103,24 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
     endfunction
 
     // Puts the Blood Tendril debuff on a unit by having a dummy cast the debuff ability on it.
-    // This is the ONLY place that touches your dummy-cast system. If it doesn't suit, replace the body
-    // with however you normally apply a buff.
+    // This is the ONLY place that touches your dummy-cast system.
     private function ApplyDebuff takes unit hero, unit target returns nothing
         call DummyOrder.create(hero, GetUnitX(target), GetUnitY(target), GetUnitFacing(hero), 2).addActiveAbility(BLOOD_TENDRIL_DEBUFF_ABILITY_ID, 1, OrderId(DEBUFF_ORDER)).target(target).activate()
     endfunction
 
     //==================================================================
-    // The bleeding on one unit. It only keeps going while the unit still has the debuff,
-    // so dispelling the debuff ends it early. Hitting a bleeding unit again refreshes it.
+    // The bleeding on one unit. Every hit adds a stack (each stack adds its damage to every tick)
+    // and refreshes the duration. It only keeps going while the unit still has the debuff,
+    // so removing the debuff ends it immediately, stacks and all.
     //==================================================================
     private struct BloodDot
         unit target
         unit source
-        real dmg
+        real dmg            // total damage per tick (sum of all stacks)
+        integer stacks
         real left
         real acc
+        real sinceDebuff    // time since the debuff dummy was last cast on this unit
 
         //--------------------------------------------------------
         static method apply takes unit source, unit target, real dmg returns nothing
@@ -117,11 +128,20 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             local thistype this
 
             if HaveSavedInteger(DotHash, id, 0) then
-                // already bleeding: refresh it
+                // already bleeding: add a stack and refresh it
                 set this = LoadInteger(DotHash, id, 0)
                 set .source = source
-                set .dmg    = dmg
                 set .left   = DOT_DURATION
+                if MAX_DOT_STACKS <= 0 or .stacks < MAX_DOT_STACKS then
+                    set .stacks = .stacks + 1
+                    set .dmg    = .dmg + dmg
+                endif
+
+                // refresh the debuff, but don't spam dummies when many tendrils hit in the same moment
+                if .sinceDebuff >= DEBUFF_REAPPLY_GAP or GetUnitAbilityLevel(target, BLOOD_TENDRIL_BUFF_ID) == 0 then
+                    set .sinceDebuff = 0.
+                    call ApplyDebuff(source, target)
+                endif
                 return
             endif
 
@@ -129,9 +149,12 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             set .target = target
             set .source = source
             set .dmg    = dmg
+            set .stacks = 1
             set .left   = DOT_DURATION
             set .acc    = 0.
+            set .sinceDebuff = 0.
             call SaveInteger(DotHash, id, 0, this)
+            call ApplyDebuff(source, target)
 
             set DotActive[DotCount] = this
             set DotCount = DotCount + 1
@@ -145,6 +168,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
         method step takes nothing returns boolean
             set .left = .left - INTERVAL
             set .acc  = .acc + INTERVAL
+            set .sinceDebuff = .sinceDebuff + INTERVAL
 
             if GetWidgetLife(.target) < 0.405 then
                 return true
@@ -153,7 +177,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             if .acc >= DOT_INTERVAL then
                 set .acc = .acc - DOT_INTERVAL
 
-                // dispelled: the bleeding stops
+                // debuff removed: the bleeding stops
                 if GetUnitAbilityLevel(.target, BLOOD_TENDRIL_BUFF_ID) == 0 then
                     return true
                 endif
@@ -196,11 +220,12 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
     endstruct
 
     //==================================================================
-    // One cast of the spell. It owns every tendril and chain it spawns ("slots"):
-    //   kind 0 - a tendril flying out of the hero, in a straight line
-    //   kind 1 - a chain flying from a unit that was just hit to its next target
-    //   kind 2 - a tendril that has struck and lingers, attached, while it fades
-    // Every unit can only be hit once per cast, by a tendril or a chain.
+    // One cast of the spell. It owns every tendril it spawns ("slots"):
+    //   kind 0 - a tendril flying out of the hero, passing through and hitting everything on its way
+    //   kind 2 - a tendril that reached max range and is fading out
+    // Each tendril hits a given unit at most once (hitG). Units within MULTI_HIT_RANGE of the cast point
+    // can be hit by every tendril; further out a unit is only hit once per cast (hit).
+    // NOTE: vJass needs literal array sizes: 32 = MAX_TENDRILS, 96 = MAX_TENDRILS * LAYERS, 16 = max FLARE_BOLTS
     //==================================================================
     private struct BloodCast
         unit hero
@@ -210,39 +235,45 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
         real dmgTick
         real hx            // the hero's last known position
         real hy
-        group hit          // units already struck by this cast
-        group claimed      // units a chain is currently heading for (so two chains never go for the same one)
+        real cx            // the cast point (where the hero stood when casting)
+        real cy
+        group hit          // units hit by this cast (used beyond MULTI_HIT_RANGE)
         integer active
 
-        boolean array used[28]
-        integer array kind[28]
-        unit array src[28]
-        unit array tgt[28]
-        real array ox[28]
-        real array oy[28]
-        real array px[28]
-        real array py[28]
-        real array ang[28]
-        real array trav[28]
-        integer array left[28]
-        real array lt[28]
-        lightning array rope[28]
-        real array ropeAge[28]
-        effect array orb[28]
+        // cast effect
+        boolean flareOn
+        real flareAge
+        lightning array flare[16]
+
+        boolean array used[32]
+        integer array kind[32]
+        real array px[32]       // head of the tendril
+        real array py[32]
+        real array ang[32]
+        real array trav[32]
+        real array lt[32]       // fade time left
+        group array hitG[32]    // units this tendril has already hit
+        lightning array rope[96]   // slot * LAYERS + layer
+        real array ropeAge[32]
 
         //--------------------------------------------------------
         method newSlot takes nothing returns integer
             local integer i = 0
+            local integer l
 
             loop
-                exitwhen i >= 28
+                exitwhen i >= MAX_TENDRILS
                 if not .used[i] then
                     set .used[i] = true
                     set .active = .active + 1
-                    set .src[i] = null
-                    set .tgt[i] = null
-                    set .rope[i] = null
+                    set .hitG[i] = CreateGroup()
                     set .ropeAge[i] = 0.
+                    set l = 0
+                    loop
+                        exitwhen l >= LAYERS
+                        set .rope[i * LAYERS + l] = null
+                        set l = l + 1
+                    endloop
                     return i
                 endif
                 set i = i + 1
@@ -251,53 +282,121 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
         endmethod
 
         //--------------------------------------------------------
+        method destroyRopes takes integer i returns nothing
+            local integer l = 0
+
+            loop
+                exitwhen l >= LAYERS
+                if .rope[i * LAYERS + l] != null then
+                    call DestroyLightning(.rope[i * LAYERS + l])
+                    set .rope[i * LAYERS + l] = null
+                endif
+                set l = l + 1
+            endloop
+        endmethod
+
+        //--------------------------------------------------------
         method freeSlot takes integer i returns nothing
-            if .kind[i] == 1 and .tgt[i] != null then
-                call GroupRemoveUnit(.claimed, .tgt[i])
+            call .destroyRopes(i)
+            if .hitG[i] != null then
+                call DestroyGroup(.hitG[i])
+                set .hitG[i] = null
             endif
-
-            if .rope[i] != null then
-                call DestroyLightning(.rope[i])
-                set .rope[i] = null
-            endif
-            if .orb[i] != null then
-                call BlzSetSpecialEffectScale(.orb[i], 0.001)
-                call DestroyEffect(.orb[i])
-                set .orb[i] = null
-            endif
-
-            set .src[i] = null
-            set .tgt[i] = null
             set .used[i] = false
             set .active = .active - 1
         endmethod
 
         //--------------------------------------------------------
-        // the glistening droplet at a tendril's tip
-        method makeOrb takes integer i returns nothing
-            set .orb[i] = AddSpecialEffect(ORB_MODEL, .px[i], .py[i])
-            call BlzSetSpecialEffectColor(.orb[i], BLOOD_RED, BLOOD_GREEN, BLOOD_BLUE)
-            call BlzSetSpecialEffectScale(.orb[i], ORB_DIAMETER / MODEL_NATIVE_WIDTH)
+        // Draws one tendril as a bundle of forked bolts, from a tail (len behind the head, along the
+        // tendril's own direction) to the head at (x2, y2). Rebuilt every so often so it keeps crackling.
+        method drawRope takes integer i, real x2, real y2, real len, real alpha returns nothing
+            local real dir = .ang[i]
+            local real perp = dir + bj_PI * 0.5
+            local real sx = x2 - len * Cos(dir)
+            local real sy = y2 - len * Sin(dir)
+            local real off
+            local real hx1
+            local real hy1
+            local real tx1
+            local real ty1
+            local real z1 = GroundZ(sx, sy) + ROPE_HEIGHT
+            local real z2 = GroundZ(x2, y2) + ROPE_HEIGHT
+            local integer l = 0
+
+            set .ropeAge[i] = .ropeAge[i] + INTERVAL
+            if .rope[i * LAYERS] != null and .ropeAge[i] >= ROPE_REFRESH_TIME then
+                call .destroyRopes(i)
+            endif
+
+            loop
+                exitwhen l >= LAYERS
+                // sideways offset of this bolt within the bundle (centred on 0)
+                set off = (I2R(l) - I2R(LAYERS - 1) * 0.5) * LAYER_SPREAD
+
+                set hx1 = x2 + off * Cos(perp)
+                set hy1 = y2 + off * Sin(perp)
+                set tx1 = sx + off * TAIL_PINCH * Cos(perp)
+                set ty1 = sy + off * TAIL_PINCH * Sin(perp)
+
+                if .rope[i * LAYERS + l] == null then
+                    if l == 0 then
+                        set .ropeAge[i] = 0.
+                    endif
+                    set .rope[i * LAYERS + l] = AddLightningEx(ROPE_LIGHTNING, false, tx1, ty1, z1, hx1, hy1, z2)
+                endif
+
+                call SetLightningColor(.rope[i * LAYERS + l], BLOOD_RED_F, BLOOD_GREEN_F, BLOOD_BLUE_F, alpha)
+                call MoveLightningEx(.rope[i * LAYERS + l], false, tx1, ty1, z1, hx1, hy1, z2)
+
+                set l = l + 1
+            endloop
         endmethod
 
         //--------------------------------------------------------
-        // The rope of lightning from (x1, y1) to (x2, y2). Rebuilt every so often so it can never die off mid-flight.
-        method drawRope takes integer i, real x1, real y1, real x2, real y2, real alpha returns nothing
-            local real z1 = GroundZ(x1, y1) + ROPE_HEIGHT
-            local real z2 = GroundZ(x2, y2) + ROPE_HEIGHT
+        // The cast effect: red bolts burst outward from the hero, spinning slightly, and fade.
+        method clearFlare takes nothing returns nothing
+            local integer k = 0
 
-            set .ropeAge[i] = .ropeAge[i] + INTERVAL
-            if .rope[i] != null and .ropeAge[i] >= ROPE_REFRESH_TIME then
-                call DestroyLightning(.rope[i])
-                set .rope[i] = null
-            endif
-            if .rope[i] == null then
-                set .ropeAge[i] = 0.
-                set .rope[i] = AddLightningEx(ROPE_LIGHTNING, false, x1, y1, z1, x2, y2, z2)
+            loop
+                exitwhen k >= 16
+                if .flare[k] != null then
+                    call DestroyLightning(.flare[k])
+                    set .flare[k] = null
+                endif
+                set k = k + 1
+            endloop
+        endmethod
+
+        method drawFlare takes nothing returns nothing
+            local real prog
+            local real e
+            local real a
+            local real r0
+            local real r1
+            local real z
+            local integer k = 0
+
+            set .flareAge = .flareAge + INTERVAL
+            set prog = .flareAge / FLARE_TIME
+
+            call .clearFlare()
+            if prog >= 1. then
+                set .flareOn = false
+                return
             endif
 
-            call SetLightningColor(.rope[i], BLOOD_RED_F, BLOOD_GREEN_F, BLOOD_BLUE_F, alpha)
-            call MoveLightningEx(.rope[i], false, x1, y1, z1, x2, y2, z2)
+            set e = 1. - (1. - prog) * (1. - prog)   // fast out, slow finish
+            set z = GroundZ(.hx, .hy) + FLARE_HEIGHT
+            set r0 = FLARE_INNER + FLARE_RADIUS * 0.4 * e
+            set r1 = FLARE_INNER + FLARE_RADIUS * e
+
+            loop
+                exitwhen k >= FLARE_BOLTS
+                set a = 2. * bj_PI * I2R(k) / I2R(FLARE_BOLTS) + FLARE_SPIN * prog
+                set .flare[k] = AddLightningEx(ROPE_LIGHTNING, false, .hx + r0 * Cos(a), .hy + r0 * Sin(a), z, .hx + r1 * Cos(a), .hy + r1 * Sin(a), z)
+                call SetLightningColor(.flare[k], BLOOD_RED_F, BLOOD_GREEN_F, BLOOD_BLUE_F, 1. - prog)
+                set k = k + 1
+            endloop
         endmethod
 
         //--------------------------------------------------------
@@ -313,150 +412,83 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             set .ang[i]   = a
             set .px[i]    = .hx
             set .py[i]    = .hy
-            set .ox[i]    = .hx
-            set .oy[i]    = .hy
             set .trav[i]  = 0.
-            set .left[i]  = CHAINS_PER_TENDRIL
-            call .makeOrb(i)
         endmethod
 
         //--------------------------------------------------------
-        // A chain from a unit that was just struck to its next target
-        method launchChain takes unit from, unit to, integer chainsLeft returns nothing
-            local integer i = .newSlot()
-
-            if i < 0 then
-                return
-            endif
-
-            set .kind[i]  = 1
-            set .src[i]   = from
-            set .tgt[i]   = to
-            set .ox[i]    = GetUnitX(from)
-            set .oy[i]    = GetUnitY(from)
-            set .px[i]    = .ox[i]
-            set .py[i]    = .oy[i]
-            set .trav[i]  = 0.
-            set .left[i]  = chainsLeft
-            call .makeOrb(i)
-
-            call GroupAddUnit(.claimed, to)
+        // A tendril reached max range: it stops where it is and fades out
+        method startFade takes integer i returns nothing
+            set .kind[i] = 2
+            set .lt[i]   = FADE_TIME
         endmethod
 
         //--------------------------------------------------------
-        // The nearest enemy to a struck unit that nothing has hit or is already heading for
-        method findChainTarget takes unit from returns unit
-            local unit u
-            local unit best = null
-            local real bestD = 0.
-            local real dx
-            local real dy
-            local real d
-            local real fx = GetUnitX(from)
-            local real fy = GetUnitY(from)
-
-            call GroupEnumUnitsInRange(Grp, fx, fy, CHAIN_RANGE + 100., null)
-            loop
-                set u = FirstOfGroup(Grp)
-                exitwhen u == null
-                call GroupRemoveUnit(Grp, u)
-
-                if u != from and not IsUnitInGroup(u, .hit) and not IsUnitInGroup(u, .claimed) and IsValidEnemy(u, .hero, .owner) then
-                    set dx = GetUnitX(u) - fx
-                    set dy = GetUnitY(u) - fy
-                    set d = SquareRoot(dx * dx + dy * dy)
-                    if d <= CHAIN_RANGE + BlzGetUnitCollisionSize(u) and (best == null or d < bestD) then
-                        set best = u
-                        set bestD = d
-                    endif
-                endif
-            endloop
-
-            set u = null
-            return best
-        endmethod
-
-        //--------------------------------------------------------
-        // A tendril or chain strikes a unit: damage, the bleed, and possibly a chain on to someone else
+        // A tendril passes through a unit: damage and a bleed stack. The tendril keeps flying.
         method strike takes unit u, integer i returns nothing
-            local unit nextTarget
-
+            call GroupAddUnit(.hitG[i], u)
             call GroupAddUnit(.hit, u)
-            call GroupRemoveUnit(.claimed, u)
 
             // the hit
             set udg_NextDamageAbilitySource = BLOOD_TENDRIL_ABILITY_ID
             call Damage.applyPhys(.hero, u, .dmgHit, false, false, ATTACK_TYPE_NORMAL, WEAPON_TYPE_WHOKNOWS)
             call DestroyEffect(AddSpecialEffectTarget(BLOOD_MODEL, u, "chest"))
 
-            // the bleed: the debuff goes on, and the bleeding starts
+            // the bleed: the debuff goes on (or is refreshed), and a stack is added
             if GetWidgetLife(u) > 0.405 then
-                call ApplyDebuff(.hero, u)
                 call BloodDot.apply(.hero, u, .dmgTick)
             endif
-
-            // on to the next victim
-            if .left[i] > 0 then
-                set nextTarget = .findChainTarget(u)
-                if nextTarget != null then
-                    call .launchChain(u, nextTarget, .left[i] - 1)
-                endif
-                set nextTarget = null
-            endif
-
-            // this tendril now lingers, attached to what it hit, and fades
-            if .kind[i] == 1 and .tgt[i] != null then
-                call GroupRemoveUnit(.claimed, .tgt[i])
-            endif
-            set .kind[i] = 2
-            set .tgt[i]  = u
-            set .lt[i]   = LINGER_TIME
         endmethod
 
         //--------------------------------------------------------
+        // tx, ty are kept so the dispatcher call doesn't need to change, but they are
+        // intentionally ignored: the fan always fires the way the hero is FACING.
         static method create takes unit hero, real tx, real ty, integer lvl returns thistype
             local thistype this = thistype.allocate()
             local real x = GetUnitX(hero)
             local real y = GetUnitY(hero)
-            local real base
-            local real half = ARC_DEGREES * 0.5 * bj_DEGTORAD
-            local real bonus
+            local real base = GetUnitFacing(hero) * bj_DEGTORAD
+            local real step = DEGREES_PER_TENDRIL * bj_DEGTORAD
+            local integer count = BASE_TENDRILS + GetUnitElementCount(hero, Element_Blood)
+            local real total
             local integer i = 0
+            local integer k = 0
+
+            if count > MAX_TENDRILS then
+                set count = MAX_TENDRILS
+            endif
 
             set .hero   = hero
             set .owner  = GetOwningPlayer(hero)
             set .level  = lvl
             set .hx     = x
             set .hy     = y
+            set .cx     = x
+            set .cy     = y
             set .active = 0
-            set .hit     = CreateGroup()
-            set .claimed = CreateGroup()
+            set .hit    = CreateGroup()
 
-            // the Blood bonus: 10% of the hero's attack damage for every Blood element he has
-            set bonus = BLOOD_BONUS_FRACTION * HeroAttackDamage(hero) * I2R(GetUnitElementCount(hero, Element_Blood))
-            set .dmgHit  = HIT_PER_LEVEL * I2R(lvl) + bonus
+            // damage: per level, plus a share of the hero's attack damage. The bleed is per level only (per stack).
+            set .dmgHit  = HIT_PER_LEVEL * I2R(lvl) + HIT_ATTACK_FRACTION * HeroAttackDamage(hero)
             set .dmgTick = DOT_PER_LEVEL * I2R(lvl)
-            if BONUS_APPLIES_TO_DOT then
-                set .dmgTick = .dmgTick + bonus
-            endif
 
-            // the fan points toward the target point (or the way the hero faces if there isn't one)
-            if tx == x and ty == y then
-                set base = GetUnitFacing(hero) * bj_DEGTORAD
-            else
-                set base = Atan2(ty - y, tx - x)
-            endif
-
-            // the tendrils: evenly spaced across the arc, edge to edge
+            // the tendrils: each owns a DEGREES_PER_TENDRIL slice of the arc, and the whole arc is centred on the hero's facing
+            set total = step * I2R(count)
             loop
-                exitwhen i >= TENDRIL_COUNT
-                if TENDRIL_COUNT > 1 then
-                    call .launchTendril(base - half + 2. * half * I2R(i) / I2R(TENDRIL_COUNT - 1))
-                else
-                    call .launchTendril(base)
-                endif
+                exitwhen i >= count
+                call .launchTendril(base - total * 0.5 + step * (I2R(i) + 0.5))
                 set i = i + 1
             endloop
+
+            // the cast effect
+            set .flareOn  = true
+            set .flareAge = 0.
+            loop
+                exitwhen k >= 16
+                set .flare[k] = null
+                set k = k + 1
+            endloop
+            call DestroyEffect(AddSpecialEffectTarget(BLOOD_MODEL, hero, "chest"))
+            call DestroyEffect(AddSpecialEffectTarget(BLOOD_MODEL, hero, "origin"))
 
             set CastActive[CastCount] = this
             set CastCount = CastCount + 1
@@ -467,20 +499,16 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
         endmethod
 
         //--------------------------------------------------------
-        // returns true when every tendril and chain is finished
+        // returns true when every tendril and the cast effect are finished
         method step takes nothing returns boolean
             local integer i = 0
             local real stp = TENDRIL_SPEED * INTERVAL
             local real dx
             local real dy
             local real d
-            local real ex
-            local real ey
             local real alpha
-            local real sc
+            local real len
             local unit u
-            local unit found
-            local real bestD
 
             // keep track of the hero
             if GetWidgetLife(.hero) > 0.405 then
@@ -488,21 +516,14 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
                 set .hy = GetUnitY(.hero)
             endif
 
+            if .flareOn then
+                call .drawFlare()
+            endif
+
             loop
-                exitwhen i >= 28
+                exitwhen i >= MAX_TENDRILS
 
                 if .used[i] then
-
-                    // where this tendril comes from: the hero, or the unit a chain leapt from
-                    if .src[i] != null then
-                        if GetUnitTypeId(.src[i]) != 0 then
-                            set .ox[i] = GetUnitX(.src[i])
-                            set .oy[i] = GetUnitY(.src[i])
-                        endif
-                    else
-                        set .ox[i] = .hx
-                        set .oy[i] = .hy
-                    endif
 
                     if .kind[i] == 0 then
                         // ---------- a tendril flying straight out of the hero ----------
@@ -510,59 +531,36 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
                         set .py[i] = .py[i] + stp * Sin(.ang[i])
                         set .trav[i] = .trav[i] + stp
 
-                        // the nearest unit the tip touches that hasn't been hit yet
-                        set found = null
-                        set bestD = 0.
+                        // hit EVERY valid unit the tip touches that this tendril hasn't hit yet
                         call GroupEnumUnitsInRange(Grp, .px[i], .py[i], HIT_RADIUS + 100., null)
                         loop
                             set u = FirstOfGroup(Grp)
                             exitwhen u == null
                             call GroupRemoveUnit(Grp, u)
 
-                            if not IsUnitInGroup(u, .hit) and IsValidEnemy(u, .hero, .owner) then
+                            if not IsUnitInGroup(u, .hitG[i]) and IsValidEnemy(u, .hero, .owner) then
                                 set dx = GetUnitX(u) - .px[i]
                                 set dy = GetUnitY(u) - .py[i]
                                 set d = SquareRoot(dx * dx + dy * dy)
-                                if d <= HIT_RADIUS + BlzGetUnitCollisionSize(u) and (found == null or d < bestD) then
-                                    set found = u
-                                    set bestD = d
+                                if d <= HIT_RADIUS + BlzGetUnitCollisionSize(u) then
+                                    // close to the cast point: any tendril may hit it. Further away: once per cast.
+                                    set dx = GetUnitX(u) - .cx
+                                    set dy = GetUnitY(u) - .cy
+                                    set d = SquareRoot(dx * dx + dy * dy)
+                                    if d <= MULTI_HIT_RANGE or not IsUnitInGroup(u, .hit) then
+                                        call .strike(u, i)
+                                    endif
                                 endif
                             endif
                         endloop
 
-                        if found != null then
-                            call .strike(found, i)
-                        elseif .trav[i] >= RANGE then
-                            call .freeSlot(i)
-                        endif
-                        set found = null
-
-                    elseif .kind[i] == 1 then
-                        // ---------- a chain flying to its next target ----------
-                        if .tgt[i] == null or GetWidgetLife(.tgt[i]) < 0.405 or IsUnitHidden(.tgt[i]) or IsUnitInGroup(.tgt[i], .hit) then
-                            // the target died, vanished, or was struck by something else first: the chain fizzles
-                            call .freeSlot(i)
-                        else
-                            set dx = GetUnitX(.tgt[i]) - .px[i]
-                            set dy = GetUnitY(.tgt[i]) - .py[i]
-                            set d = SquareRoot(dx * dx + dy * dy)
-
-                            if d <= stp + CHAIN_HIT_DIST then
-                                set .px[i] = GetUnitX(.tgt[i])
-                                set .py[i] = GetUnitY(.tgt[i])
-                                call .strike(.tgt[i], i)
-                            else
-                                set .px[i] = .px[i] + dx / d * stp
-                                set .py[i] = .py[i] + dy / d * stp
-                                set .trav[i] = .trav[i] + stp
-                                if .trav[i] > CHAIN_RANGE * 3. then
-                                    call .freeSlot(i)
-                                endif
-                            endif
+                        if .trav[i] >= RANGE then
+                            // out of range: fade away instead of vanishing
+                            call .startFade(i)
                         endif
 
                     else
-                        // ---------- lingering: attached to what it struck, fading ----------
+                        // ---------- fading: dims and retracts toward its head ----------
                         set .lt[i] = .lt[i] - INTERVAL
                         if .lt[i] <= 0. then
                             call .freeSlot(i)
@@ -572,20 +570,22 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
                     // ---------- draw whatever is still alive ----------
                     if .used[i] then
                         if .kind[i] == 2 then
-                            set ex = GetUnitX(.tgt[i])
-                            set ey = GetUnitY(.tgt[i])
-                            set alpha = .lt[i] / LINGER_TIME
-                            call BlzSetSpecialEffectScale(.orb[i], 0.001)
+                            set alpha = .lt[i] / FADE_TIME
+                            set len = TRAIL_LENGTH * alpha
                         else
-                            set ex = .px[i]
-                            set ey = .py[i]
                             set alpha = 1.
-                            set sc = (ORB_DIAMETER / MODEL_NATIVE_WIDTH) * (0.9 + 0.2 * Sin(.trav[i] * 0.05 + I2R(i)))
-                            call BlzSetSpecialEffectScale(.orb[i], sc)
-                            call BlzSetSpecialEffectPosition(.orb[i], ex, ey, GroundZ(ex, ey) + ROPE_HEIGHT)
+                            set len = TRAIL_LENGTH
                         endif
 
-                        call .drawRope(i, .ox[i], .oy[i], ex, ey, alpha)
+                        // the bolt grows out of the hero at the start, so it is never longer than the distance travelled
+                        if len > .trav[i] then
+                            set len = .trav[i]
+                        endif
+                        if len < 1. then
+                            set len = 1.
+                        endif
+
+                        call .drawRope(i, .px[i], .py[i], len, alpha)
                     endif
                 endif
 
@@ -593,7 +593,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             endloop
 
             set u = null
-            return .active <= 0
+            return .active <= 0 and not .flareOn
         endmethod
 
         //--------------------------------------------------------
@@ -602,17 +602,16 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
 
             // (normally everything is already gone by now, but never leave anything behind)
             loop
-                exitwhen i >= 28
+                exitwhen i >= MAX_TENDRILS
                 if .used[i] then
                     call .freeSlot(i)
                 endif
                 set i = i + 1
             endloop
 
+            call .clearFlare()
             call DestroyGroup(.hit)
-            call DestroyGroup(.claimed)
             set .hit = null
-            set .claimed = null
             set .hero = null
         endmethod
 
@@ -640,7 +639,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
 
     //==================================================================
     // Public entry point, called from your ability dispatcher.
-    // The fan points from the hero toward (x, y), or the way he faces if (x, y) is where he stands.
+    // The fan always fires the way the hero is facing; x, y are accepted but ignored.
     function CastBloodTendrils takes unit hero, real x, real y, integer lvl returns nothing
         if hero == null then
             return

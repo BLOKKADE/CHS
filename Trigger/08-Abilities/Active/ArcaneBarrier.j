@@ -1,4 +1,4 @@
-library ArcaneBarrier initializer Init
+library StaticBarrier initializer Init
 
     globals
         // ===================== CONFIG =====================
@@ -364,7 +364,7 @@ library ArcaneBarrier initializer Init
     //==================================================================
     // Public entry point - point-target cast. The point is the wall's center.
     //==================================================================
-    function CastArcaneBarrier takes unit caster, real x, real y, integer lvl returns nothing
+    function CastStaticBarrier takes unit caster, real x, real y, integer lvl returns nothing
         local integer pid = GetPlayerId(GetOwningPlayer(caster))
         local Preview p
 

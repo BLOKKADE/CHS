@@ -2,14 +2,20 @@ library FrozenBurst initializer Init requires Cooldown, GetObjectElement
 
     globals
         // ===================== CONFIG =====================
-        private constant real    COOLDOWN          = 9.
+        private constant real    COOLDOWN          = 10.
         private constant real    BURST_RADIUS      = 450.
-        private constant real    BASE_DMG_PER_LVL  = 500.
+        private constant real    BASE_DMG_PER_LVL  = 400.
         private constant real    COLD_BONUS        = 0.33   // +33% damage per Element_Cold (additive)
-        private constant real    SLOW_DURATION     = 3.5    // 100% slow = movement speed 0
+        private constant real    SLOW_DURATION     = 3.5    // buff duration, 100% slow = movement speed 0
+        private constant real    SLOW_CHECK_PERIOD = 0.1    // how often slowed units are checked for the buff
+
+        // Dummy ability that applies the slow buff, and the buff it applies.
+        // TODO: replace with your real raw codes.
+        private constant integer SLOW_SPELL_ID     = 'FBsl'
+        private constant integer SLOW_BUFF_ID      = 'BFbs'
+        private constant string  SLOW_ORDER        = "slow"
 
         // Frost Nova ground burst. Its native radius is roughly 200, so 450 / 200 = ~2.25 scale.
-        // Adjust FX_SCALE if it looks too small or too big against the 450 area.
         private constant string  SFX_BURST         = "Abilities\\Spells\\Undead\\FrostNova\\FrostNovaTarget.mdl"
         private constant real    FX_SCALE          = 2.25
 
@@ -19,8 +25,9 @@ library FrozenBurst initializer Init requires Cooldown, GetObjectElement
         private constant boolean DEBUG_MODE = false
         // ====================================================
 
-        private hashtable SlowTimerHash = InitHashtable() // timer -> SlowInstance
-        private hashtable SlowUnitHash  = InitHashtable() // unit id -> {0: active slow count, 0 (real): original speed}
+        private hashtable SlowHash    = InitHashtable()  // unit handle id -> original move speed (real, key 0)
+        private group     SlowedGrp   = CreateGroup()    // units currently slowed by this ability
+        private group     TempGrp     = CreateGroup()    // scratch group for the check loop
     endglobals
 
     //==================================================================
@@ -35,60 +42,52 @@ library FrozenBurst initializer Init requires Cooldown, GetObjectElement
     endfunction
 
     //==================================================================
-    // 100% slow for a duration. Stacking-safe: the original move speed is
-    // stored once, and only restored when the LAST active slow on the unit
-    // expires, so a second Frozen Burst can't lock in speed 0 permanently.
+    // Slow handling. A unit is slowed only while it has SLOW_BUFF_ID.
+    // When the buff is gone (expiry, dispel, death) the speed is restored.
     //==================================================================
-    private struct SlowInstance
-        unit u
-        timer tmr
+    private function ApplySlow takes unit u returns nothing
+        local integer hid = GetHandleId(u)
 
-        static method create takes unit target, real duration returns thistype
-            local thistype this = thistype.allocate()
-            local integer uid = GetHandleId(target)
-            local integer count = LoadInteger(SlowUnitHash, uid, 0)
+        if IsUnitInGroup(u, SlowedGrp) then
+            return // already slowed, the buff was just refreshed
+        endif
+        if GetUnitAbilityLevel(u, SLOW_BUFF_ID) == 0 then
+            return // the dummy cast did not land, so no slow
+        endif
 
-            set .u   = target
-            set .tmr = CreateTimer()
+        call SaveReal(SlowHash, hid, 0, GetUnitMoveSpeed(u))
+        call SetUnitMoveSpeed(u, 0.)
+        call GroupAddUnit(SlowedGrp, u)
+    endfunction
 
-            if count == 0 then
-                call SaveReal(SlowUnitHash, uid, 1, GetUnitMoveSpeed(target))
-                call SetUnitMoveSpeed(target, 0.)
-            endif
-            call SaveInteger(SlowUnitHash, uid, 0, count + 1)
+    private function SlowCheck takes nothing returns nothing
+        local unit u
+        local integer hid
 
-            call SaveInteger(SlowTimerHash, GetHandleId(.tmr), 0, this)
-            call TimerStart(.tmr, duration, false, function SlowInstance.onExpireCallback)
-            return this
-        endmethod
+        loop
+            set u = FirstOfGroup(SlowedGrp)
+            exitwhen u == null
+            call GroupRemoveUnit(SlowedGrp, u)
 
-        method onExpire takes nothing returns nothing
-            local integer uid = GetHandleId(.u)
-            local integer count = LoadInteger(SlowUnitHash, uid, 0) - 1
-
-            if count <= 0 then
-                if GetWidgetLife(.u) > 0.405 then
-                    call SetUnitMoveSpeed(.u, LoadReal(SlowUnitHash, uid, 1))
-                endif
-                call FlushChildHashtable(SlowUnitHash, uid)
+            if GetUnitAbilityLevel(u, SLOW_BUFF_ID) > 0 and GetWidgetLife(u) > 0.405 then
+                call GroupAddUnit(TempGrp, u) // still slowed, keep it
             else
-                call SaveInteger(SlowUnitHash, uid, 0, count)
+                set hid = GetHandleId(u)
+                call SetUnitMoveSpeed(u, LoadReal(SlowHash, hid, 0))
+                call FlushChildHashtable(SlowHash, hid)
             endif
+        endloop
 
-            call FlushChildHashtable(SlowTimerHash, GetHandleId(.tmr))
-            call PauseTimer(.tmr)
-            call DestroyTimer(.tmr)
-            set .u = null
-            call .destroy()
-        endmethod
+        // move the survivors back
+        loop
+            set u = FirstOfGroup(TempGrp)
+            exitwhen u == null
+            call GroupRemoveUnit(TempGrp, u)
+            call GroupAddUnit(SlowedGrp, u)
+        endloop
 
-        static method onExpireCallback takes nothing returns nothing
-            local timer t = GetExpiredTimer()
-            local thistype this = LoadInteger(SlowTimerHash, GetHandleId(t), 0)
-            call this.onExpire()
-            set t = null
-        endmethod
-    endstruct
+        set u = null
+    endfunction
 
     //==================================================================
     // Public entry point - no target needed, bursts from the hero.
@@ -107,7 +106,6 @@ library FrozenBurst initializer Init requires Cooldown, GetObjectElement
 
         call DebugMsg("Frozen Burst: cold=" + I2S(cold) + " dmg=" + R2S(dmg))
 
-        // Burst visual, scaled to match the 450 radius
         set fx = AddSpecialEffect(SFX_BURST, cx, cy)
         call BlzSetSpecialEffectScale(fx, FX_SCALE)
         call DestroyEffect(fx)
@@ -122,7 +120,9 @@ library FrozenBurst initializer Init requires Cooldown, GetObjectElement
             if IsValidEnemy(u, owner) then
                 call UnitDamageTarget(caster, u, dmg, false, true, ATTACK_TYPE_NORMAL, DAMAGE_TYPE_MAGIC, WEAPON_TYPE_WHOKNOWS)
                 call DestroyEffect(AddSpecialEffectTarget(SFX_HIT, u, "chest"))
-                call SlowInstance.create(u, SLOW_DURATION)
+                // Applies (or refreshes) the buff, then the slow is applied if the buff landed
+                call DummyTargetCast1(caster, u, GetUnitX(u), GetUnitY(u), SLOW_SPELL_ID, SLOW_ORDER, SLOW_DURATION, ABILITY_RLF_DURATION_NORMAL)
+                call ApplySlow(u)
             endif
         endloop
 
@@ -132,6 +132,7 @@ library FrozenBurst initializer Init requires Cooldown, GetObjectElement
     endfunction
 
     private function Init takes nothing returns nothing
+        call TimerStart(CreateTimer(), SLOW_CHECK_PERIOD, true, function SlowCheck)
     endfunction
 
 endlibrary

@@ -1,7 +1,10 @@
-library VoidRip
+library VoidRip requires DummySpellCasts
 
     globals
         // ===================== CONFIG =====================
+        // Range
+        private constant real    MAX_RANGE          = 1000.   // max distance between hero and target at cast
+
         // Timeline (seconds)
         private constant real    WINDUP_TIME        = 2.0     // charge-up before the swap
         private constant real    WARP_TIME          = 0.3     // the swap itself: both units are dragged through the rip
@@ -9,7 +12,13 @@ library VoidRip
 
         // Slow on the enemy once the swap lands
         private constant real    SLOW_PER_LEVEL     = 0.01    // 1% per ability level
-        private constant real    SLOW_DURATION      = 4.0
+        private constant real    SLOW_DURATION      = 4.0     // keep equal to the dummy ability's duration
+
+        // Dummy ability that applies the slow buff, and the buff it applies.
+        // TODO: replace with your real raw codes.
+        private constant integer SLOW_SPELL_ID      = 'BBVR'
+        private constant integer SLOW_BUFF_ID       = 'VRBB'
+        private constant string  SLOW_ORDER         = "slow"
 
         // The swap
         private constant boolean GHOST_DURING_WARP  = true    // both units go semi-transparent while they're dragged through
@@ -38,7 +47,6 @@ library VoidRip
         private constant string  TETHER_LIGHTNING   = "DRAL"
         private constant real    TETHER_REFRESH_TIME = 0.15   // the bolt is rebuilt this often so it can't die off
         private constant string  FLASH_MODEL        = "Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl"   // flash where each unit arrives
-        private constant string  SLOW_MODEL         = "Abilities\\Spells\\Human\\slow\\slowtarget.mdl"        // shown on the enemy while slowed
         private constant integer VOID_RED           = 150
         private constant integer VOID_GREEN         = 60
         private constant integer VOID_BLUE          = 230
@@ -96,9 +104,10 @@ library VoidRip
     //   2.0s          THE RIP. Both units are caught in the rip and dragged along the line through each
     //                 other to the other's spot, fading to a ghost on the way. A scar of void orbs and
     //                 the tether lock between the two original spots to show exactly where they went.
-    //   2.3s          They land with a flash, facing each other. The enemy is slowed.
+    //   2.3s          They land with a flash, facing each other. A dummy spell puts the slow buff on the
+    //                 enemy; the slow lasts only while that buff is on them.
     //   +0.6s         the scar fades.
-    //   +4s           the slow ends.
+    //   +4s           the buff (and so the slow) ends.
     //==================================================================
     private struct VoidRipInstance
         unit caster
@@ -118,7 +127,6 @@ library VoidRip
 
         real slowAmt
         boolean slowApplied
-        effect slowFx
 
         lightning tether
         real tetherRefresh
@@ -144,7 +152,6 @@ library VoidRip
             set .pathN        = 0
             set .slowAmt      = 0.
             set .slowApplied  = false
-            set .slowFx       = null
             set .tether       = null
             set .tetherRefresh = 0.
 
@@ -326,7 +333,7 @@ library VoidRip
                 set i = i + 1
             endloop
 
-            // the telegraph orbs and pulses give way to the scar
+            // the telegraph pulses give way to the scar
             set i = 0
             loop
                 exitwhen i >= PULSE_COUNT
@@ -389,12 +396,12 @@ library VoidRip
                 set i = i + 1
             endloop
 
-            // the slow
-            set .slowAmt = GetUnitMoveSpeed(.target) * SLOW_PER_LEVEL * I2R(.level)
-            call SetUnitMoveSpeed(.target, GetUnitMoveSpeed(.target) - .slowAmt)
-            set .slowApplied = true
-            if SLOW_MODEL != "" then
-                set .slowFx = AddSpecialEffectTarget(SLOW_MODEL, .target, "origin")
+            // the slow: a buff is applied, and the speed is only reduced while it is on the unit
+            call DummyTargetCast1(.caster, .target, GetUnitX(.target), GetUnitY(.target), SLOW_SPELL_ID, SLOW_ORDER, SLOW_DURATION, ABILITY_RLF_DURATION_NORMAL)
+            if GetUnitAbilityLevel(.target, SLOW_BUFF_ID) > 0 then
+                set .slowAmt = GetUnitMoveSpeed(.target) * SLOW_PER_LEVEL * I2R(.level)
+                call SetUnitMoveSpeed(.target, GetUnitMoveSpeed(.target) - .slowAmt)
+                set .slowApplied = true
             endif
         endmethod
 
@@ -471,8 +478,14 @@ library VoidRip
                 return false
             endif
 
-            // ---------- aftermath: the scar fades, the slow runs ----------
+            // ---------- aftermath: the scar fades, the slow runs while the buff is on ----------
             set tAfter = .t - (WINDUP_TIME + WARP_TIME)
+
+            // buff gone (expired, dispelled) means the slow is removed
+            if .slowApplied and GetUnitAbilityLevel(.target, SLOW_BUFF_ID) == 0 then
+                call SetUnitMoveSpeed(.target, GetUnitMoveSpeed(.target) + .slowAmt)
+                set .slowApplied = false
+            endif
 
             if .pathN > 0 then
                 set fade = 1. - tAfter / SCAR_FADE_TIME
@@ -496,7 +509,8 @@ library VoidRip
                 endif
             endif
 
-            return tAfter >= SLOW_DURATION
+            // finished once the slow is gone and the scar has faded (the extra second is a safety net)
+            return (not .slowApplied and .pathN == 0) or tAfter >= SLOW_DURATION + 1.
         endmethod
 
         //--------------------------------------------------------
@@ -515,14 +529,11 @@ library VoidRip
                 call SetUnitVertexColor(.target, 255, 255, 255, 255)
             endif
 
-            // give the enemy its speed back (adds back exactly what was taken, so other speed effects aren't disturbed)
+            // safety net: give the enemy its speed back (adds back exactly what was taken,
+            // so other speed effects aren't disturbed)
             if .slowApplied then
                 call SetUnitMoveSpeed(.target, GetUnitMoveSpeed(.target) + .slowAmt)
                 set .slowApplied = false
-            endif
-            if .slowFx != null then
-                call DestroyEffect(.slowFx)
-                set .slowFx = null
             endif
 
             if .tether != null then
@@ -588,6 +599,9 @@ library VoidRip
     //==================================================================
     // Public entry point, called from your ability dispatcher.
     function CastVoidRip takes unit hero, unit target, integer lvl returns nothing
+        local real dx
+        local real dy
+
         if hero == null or target == null or hero == target then
             return
         endif
@@ -595,6 +609,13 @@ library VoidRip
             return
         endif
         if not IsUnitEnemy(target, GetOwningPlayer(hero)) then
+            return
+        endif
+
+        // range check (only at cast time)
+        set dx = GetUnitX(hero) - GetUnitX(target)
+        set dy = GetUnitY(hero) - GetUnitY(target)
+        if dx * dx + dy * dy > MAX_RANGE * MAX_RANGE then
             return
         endif
 
