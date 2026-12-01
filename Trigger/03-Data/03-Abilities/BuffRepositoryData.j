@@ -133,6 +133,10 @@ library BuffRepositoryData initializer init requires BuffRepository
         call SetupBuffInfo1(SOUL_BURN_BUFF_ID, SOUL_BURN_ABILITY_ID, BUFFTYPE_NEGATIVE, false)
         call SetupBuffInfo1(STUNNED_PAUSE_BUFF_ID, HURL_BOULDER_CREEP_ABILITY_ID, BUFFTYPE_NEGATIVE, false)
         call SetupBuffInfo1(UNHOLY_FRENZY_BUFF_ID, UNHOLY_FRENZY_ABILITY_ID, BUFFTYPE_NEGATIVE, false)
+        call SetupBuffInfo1(BLOOD_TENDRIL_BUFF_ID, BLOOD_TENDRIL_ABILITY_ID, BUFFTYPE_NEGATIVE, false)
+        call SetupBuffInfo1('VRBB', 'BBVR', BUFFTYPE_NEGATIVE, false) //Void Rip slow
+        call SetupBuffInfo1('BFbs', 'FBsl', BUFFTYPE_NEGATIVE, false) //frozen burst slow
+
 
         call SetupBuffInfo2('B01Y', DOUSING_HEX_BUFF_ID, DOUSING_HEX_ABILITY_ID, BUFFTYPE_NEGATIVE, false, true)
         call SetupBuffInfo2('B02P', FAN_OF_KNIVES_BUFF_ID, FAN_OF_KNIVES_ABILITY_ID, BUFFTYPE_NEGATIVE, false, true)

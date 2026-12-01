@@ -140,7 +140,6 @@ library GameInit initializer init requires GroupUtils
         trigger IsGameFinishedTrigger = null
         trigger LearnAbilityTrigger = null
         trigger LearnRandomAbilityTrigger = null
-        trigger ModifyCreepAbilitiesTrigger = null
         trigger PandarenDeathSoundsTrigger = null
         trigger PandarenDiesTrigger = null
         trigger PlaceGoldBetTrigger = null

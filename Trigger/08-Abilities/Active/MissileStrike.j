@@ -362,8 +362,8 @@ library MissileStrike initializer Init
     //==================================================================
     // Public entry point
     //==================================================================
-    function CastMissileStrike takes unit hero, real x, real y, integer lvl returns nothing
-        call MissileInstance.create(hero, x, y, lvl)
+    function CastMissileStrike takes unit caster, real x, real y, integer lvl returns nothing
+        call MissileInstance.create(caster, x, y, lvl)
     endfunction
 
     private function Init takes nothing returns nothing

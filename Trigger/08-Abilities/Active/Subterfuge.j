@@ -328,15 +328,15 @@ library Subterfuge initializer Init
 
     //==================================================================
     // Public entry point, called from your ability dispatcher.
-    function CastSubterfuge takes unit hero, unit target, integer lvl returns nothing
-        if hero == null or target == null or hero == target then
+    function CastSubterfuge takes unit caster, unit target, integer lvl returns nothing
+        if caster == null or target == null or caster == target then
             return
         endif
         if GetWidgetLife(target) < 0.405 or IsUnitType(target, UNIT_TYPE_DEAD) or IsUnitType(target, UNIT_TYPE_STRUCTURE) then
             return
         endif
 
-        call SubterfugeInstance.create(hero, target)
+        call SubterfugeInstance.create(caster, target)
     endfunction
 
     private function Init takes nothing returns nothing

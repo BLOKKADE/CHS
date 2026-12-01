@@ -152,6 +152,29 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
         integer RoundCreepChanceFlameStrike = 0
         integer RoundCreepChanceMagneticOscillation = 0
         integer RoundCreepChanceArcaneCarapace = 0
+        integer RoundCreepChanceBloodTendrils = 0
+        integer RoundCreepChanceFeedback2 = 0
+        integer RoundCreepChanceFinalJudgment = 0
+        integer RoundCreepChanceFrozenBlast = 0
+        integer RoundCreepChanceMeteor = 0
+        integer RoundCreepChanceMissileStrike = 0
+        integer RoundCreepChanceRockslide = 0
+        integer RoundCreepChanceStaticBarrier = 0
+        integer RoundCreepChanceSubterfuge = 0
+        integer RoundCreepChanceTornado = 0
+        integer RoundCreepChanceVoidRip = 0
+        integer RoundCreepChanceVolcano = 0
+        integer RoundCreepChanceWhirlpool = 0
+        integer RoundCreepChanceWhiteout = 0
+        integer RoundCreepChanceAegisWard = 0
+        integer RoundCreepChanceAstralWard = 0
+        integer RoundCreepChanceAuraOfSand = 0
+        integer RoundCreepChanceBloodRush = 0
+        integer RoundCreepChanceEarthrend = 0
+        integer RoundCreepChanceElementalAttunement = 0
+        integer RoundCreepChanceExsanguinate = 0
+        integer RoundCreepChanceIntrusiveThrust = 0
+        integer RoundCreepChanceGlacialSurge = 0
 
         integer RoundCreepChanceAbsoluteDark = 0
         integer RoundCreepChanceAbsolutePoison = 0
@@ -176,6 +199,9 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
         integer RoundCreepChanceSummonSerpentWard
         integer RoundCreepChanceSummonQuilbeast
         integer RoundCreepChanceSummonWaterElemental
+        integer RoundCreepChanceSummonPrawns = 0
+        integer RoundCreepChanceSummonTentacles = 0
+        integer RoundCreepChanceMarineDrop = 0
 
 //tested and not working yet:
         //integer RoundCreepChanceRandomSpell = 0
@@ -395,6 +421,29 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
         set RoundCreepChanceFlameStrike = 0
         set RoundCreepChanceMagneticOscillation = 0
         set RoundCreepChanceArcaneCarapace = 0
+        set RoundCreepChanceBloodTendrils = 0
+        set RoundCreepChanceFeedback2 = 0
+        set RoundCreepChanceFinalJudgment = 0
+        set RoundCreepChanceFrozenBlast = 0
+        set RoundCreepChanceMeteor = 0
+        set RoundCreepChanceMissileStrike = 0
+        set RoundCreepChanceRockslide = 0
+        set RoundCreepChanceStaticBarrier = 0
+        set RoundCreepChanceSubterfuge = 0
+        set RoundCreepChanceTornado = 0
+        set RoundCreepChanceVoidRip = 0
+        set RoundCreepChanceVolcano = 0
+        set RoundCreepChanceWhirlpool = 0
+        set RoundCreepChanceWhiteout = 0
+        set RoundCreepChanceAegisWard = 0
+        set RoundCreepChanceAstralWard = 0
+        set RoundCreepChanceAuraOfSand = 0
+        set RoundCreepChanceBloodRush = 0
+        set RoundCreepChanceEarthrend = 0
+        set RoundCreepChanceElementalAttunement = 0
+        set RoundCreepChanceExsanguinate = 0
+        set RoundCreepChanceIntrusiveThrust = 0
+        set RoundCreepChanceGlacialSurge = 0
 
         set RoundCreepChanceAbsoluteDark = 0
         set RoundCreepChanceAbsolutePoison = 0
@@ -419,6 +468,9 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
         set RoundCreepChanceSummonSerpentWard    = 0
         set RoundCreepChanceSummonQuilbeast      = 0
         set RoundCreepChanceSummonWaterElemental = 0
+        set RoundCreepChanceMarineDrop = 0
+        set RoundCreepChanceSummonPrawns = 0
+        set RoundCreepChanceSummonTentacles = 0
     endfunction
     
     private function AddRoundAbility takes integer abilityId returns nothing
@@ -555,7 +607,7 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
 
         if RoundCreepChanceBigBadV == 1 then
             set s = ConcatAbility(s, "Big Bad Voodoo")
-            call AddRoundAbility(BIGBADVOODOO_CREEP_ABILITY_ID)
+            call AddRoundAbility(BIG_BAD_VOODOO_ABILITY_ID)
         endif
 
         if RoundCreepChanceBlizzard == 1 then
@@ -565,7 +617,7 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
 
         if RoundCreepChanceBlink == 1 then
             set s = ConcatAbility(s, "Blink")
-            call AddRoundAbility(BLINK_CREEP_ABILITY_ID)
+            call AddRoundAbility(BLINK_ABILITY_ID)
         endif
 
         if RoundCreepChanceBlinkStrike == 1 then
@@ -970,7 +1022,7 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
 
         if RoundCreepChanceRejuv == 1 then
             set s = ConcatAbility(s, "Rejuvenation")
-            call AddRoundAbility(REJUVENATION_CREEP_ABILITY_ID)
+            call AddRoundAbility(REJUVENATION_ABILITY_ID)
         endif
 
         if RoundCreepChanceShadowStrike == 1 then
@@ -1105,7 +1157,7 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
 
         if RoundCreepChanceThunderClap == 1 then
             set s = ConcatAbility(s, "|cffff00ffThunder Clap")
-            call AddRoundAbility(THUNDER_CLAP_CREEP_ABILITY_ID)
+            call AddRoundAbility(THUNDER_CLAP_ABILITY_ID)
         endif
 
         if RoundCreepChanceTranquility == 1 then
@@ -1373,6 +1425,136 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
             set s = ConcatAbility(s, "|cffff00ffArcane Carapace")
             call AddRoundAbility(ARCANE_CARAPACE_ABILITY_ID)
         endif
+
+        if RoundCreepChanceBloodTendrils == 1 then
+            set s = ConcatAbility(s, "Blood Tendrils")
+            call AddRoundAbility(BLOOD_TENDRIL_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceFeedback2 == 1 then
+            set s = ConcatAbility(s, "|cffff00ffFeedback")
+            call AddRoundAbility(FEEDBACK_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceFinalJudgment == 1 then
+            set s = ConcatAbility(s, "|cffff00ffFinal Judgment")
+            call AddRoundAbility(FINAL_JUDGMENT_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceFrozenBlast == 1 then
+            set s = ConcatAbility(s, "|cffff00ffFrozen Blast")
+            call AddRoundAbility(FROZEN_BLAST_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceMeteor == 1 then
+            set s = ConcatAbility(s, "|cffff00ffMeteor")
+            call AddRoundAbility(METEOR_STRIKE_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceMissileStrike == 1 then
+            set s = ConcatAbility(s, "|cffff00ffMissile Strike")
+            call AddRoundAbility(MISSILE_STRIKE_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceRockslide == 1 then
+            set s = ConcatAbility(s, "|cffff00ffRockslide")
+            call AddRoundAbility(ROCKSLIDE_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceStaticBarrier == 1 then
+            set s = ConcatAbility(s, "|cffff00ffStatic Barrier")
+            call AddRoundAbility(STATIC_BARRIER_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceSubterfuge == 1 then
+            set s = ConcatAbility(s, "Subterfuge")
+            call AddRoundAbility(SUBTERFUGE_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceSummonPrawns == 1 then
+            set s = ConcatAbility(s, "Summon Prawns")
+            call AddRoundAbility(SUMMON_PRAWNS_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceSummonTentacles == 1 then
+            set s = ConcatAbility(s, "Summon Tentacles")
+            call AddRoundAbility(SUMMON_TENTACLE_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceTornado == 1 then
+            set s = ConcatAbility(s, "|cffff00ffTornado")
+            call AddRoundAbility(TORNADO_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceVoidRip == 1 then
+            set s = ConcatAbility(s, "Void Rip")
+            call AddRoundAbility(VOID_RIP_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceVolcano == 1 then
+            set s = ConcatAbility(s, "|cffff00ffVolcano")
+            call AddRoundAbility(VOLCANO_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceWhirlpool == 1 then
+            set s = ConcatAbility(s, "|cffff00ffWhirlpool")
+            call AddRoundAbility(WHIRLPOOL_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceWhiteout == 1 then
+            set s = ConcatAbility(s, "Whiteout")
+            call AddRoundAbility(WHITEOUT_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceAegisWard == 1 then
+            set s = ConcatAbility(s, "Aegis Ward")
+            call AddRoundAbility(AEGIS_WARD_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceAstralWard == 1 then
+            set s = ConcatAbility(s, "|cffff00ffAstral Ward")
+            call AddRoundAbility(ASTRAL_WARD_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceAuraOfSand == 1 then
+            set s = ConcatAbility(s, "Aura of Sand")
+            call AddRoundAbility(AURA_OF_SAND_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceBloodRush == 1 then
+            set s = ConcatAbility(s, "Bloodrush")
+            call AddRoundAbility(BLOODRUSH_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceEarthrend == 1 then
+            set s = ConcatAbility(s, "|cffff00ffEarthrend")
+            call AddRoundAbility(EARTHREND_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceElementalAttunement == 1 then
+            set s = ConcatAbility(s, "Elemental Attunement")
+            call AddRoundAbility(ELEMENTAL_ATTUNEMENT_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceExsanguinate == 1 then
+            set s = ConcatAbility(s, "|cffff00ffExsanguinate")
+            call AddRoundAbility(EXSANGUINATE_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceIntrusiveThrust == 1 then
+            set s = ConcatAbility(s, "Intrusive Thrust")
+            call AddRoundAbility(INTRUSIVE_THRUST_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceGlacialSurge == 1 then
+            set s = ConcatAbility(s, "|cffff00ffGlacial Surge")
+            call AddRoundAbility(GLACIAL_SURGE_ABILITY_ID)
+        endif
+
+        if RoundCreepChanceMarineDrop == 1 then
+            set s = ConcatAbility(s, "Marine Drop")
+            call AddRoundAbility(MARINE_DROP_ABILITY_ID)
+        endif
     
         if s == "" then
             set RoundAbilities = "|cff77fc94No abilities|r"
@@ -1551,12 +1733,13 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
         endif
 
         if RoundCreepChanceCritStrike == 1 and DamageSourceTypeId != SLUDGE_MINION_CREEP_UNIT_ID and DamageSourceTypeId != DRAENEI_MAGE_CREEP_UNIT_ID and DamageSourceTypeId != WIND_SERPENT_CREEP_UNIT_ID and RoundCreepTypeId != WRAITH_CREEP_UNIT_ID then
-            call SetUnitAbilityLevel(u, CRITICAL_STRIKE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.4), 30))
+            call UnitAddAbility(u, CRITICAL_STRIKE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, CRITICAL_STRIKE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
         endif
 
         if RoundCreepChanceCruelty == 1 and DamageSourceTypeId != SLUDGE_MINION_CREEP_UNIT_ID and DamageSourceTypeId != DRAENEI_MAGE_CREEP_UNIT_ID and DamageSourceTypeId != WIND_SERPENT_CREEP_UNIT_ID and RoundCreepTypeId != WRAITH_CREEP_UNIT_ID then
             call UnitAddAbility(u, CRUELTY_ABILITY_ID)
-            call SetUnitAbilityLevel(u, CRUELTY_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.4), 30))
+            call SetUnitAbilityLevel(u, CRUELTY_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
         endif
 
         if RoundCreepChanceCrushingWave == 1 then
@@ -2271,6 +2454,185 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
             call AddUnitCustomState(u, BONUS_MAGICRES, RoundNumber * 0.3 * 3)
         endif
 
+        if RoundCreepChanceLifesteal == 1 then
+            call UnitAddAbility(u, LIFESTEAL_CREEP_ABILITY_ID )
+        endif
+
+        if RoundCreepChanceThorns == 1 then
+            call UnitAddAbility(u, THORNS_AURA_ABILITY_ID)
+            call SetUnitAbilityLevel(u, THORNS_AURA_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.4), 30))
+        endif
+
+        if RoundCreepChanceThunderClap == 1 then
+            call UnitAddAbility(u, THUNDER_CLAP_ABILITY_ID)
+            call SetUnitAbilityLevel(u, THUNDER_CLAP_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceBloodTendrils == 1 then
+            call UnitAddAbility(u, BLOOD_TENDRIL_ABILITY_ID)
+            call SetUnitAbilityLevel(u, BLOOD_TENDRIL_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceFeedback2 == 1 then
+            call UnitAddAbility(u, FEEDBACK_ABILITY_ID)
+            call SetUnitAbilityLevel(u, FEEDBACK_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceFinalJudgment == 1 then
+            call UnitAddAbility(u, FINAL_JUDGMENT_ABILITY_ID)
+            call SetUnitAbilityLevel(u, FINAL_JUDGMENT_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceFrozenBlast == 1 then
+            call UnitAddAbility(u, FROZEN_BLAST_ABILITY_ID)
+            call SetUnitAbilityLevel(u, FROZEN_BLAST_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceMeteor == 1 then
+            call UnitAddAbility(u, METEOR_STRIKE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, METEOR_STRIKE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceMissileStrike == 1 then
+            call UnitAddAbility(u, MISSILE_STRIKE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, MISSILE_STRIKE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceRockslide == 1 then
+            call UnitAddAbility(u, ROCKSLIDE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, ROCKSLIDE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceStaticBarrier == 1 then
+            call UnitAddAbility(u, STATIC_BARRIER_ABILITY_ID)
+            call SetUnitAbilityLevel(u, STATIC_BARRIER_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceSubterfuge == 1 then
+            call UnitAddAbility(u, SUBTERFUGE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, SUBTERFUGE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceSummonPrawns == 1 then
+            call UnitAddAbility(u, SUMMON_PRAWNS_ABILITY_ID)
+            call SetUnitAbilityLevel(u, SUMMON_PRAWNS_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceSummonTentacles == 1 then
+            call UnitAddAbility(u, SUMMON_TENTACLE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, SUMMON_TENTACLE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceTornado == 1 then
+            call UnitAddAbility(u, TORNADO_ABILITY_ID)
+            call SetUnitAbilityLevel(u, TORNADO_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceVoidRip == 1 then
+            call UnitAddAbility(u, VOID_RIP_ABILITY_ID)
+            call SetUnitAbilityLevel(u, VOID_RIP_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceVolcano == 1 then
+            call UnitAddAbility(u, VOLCANO_ABILITY_ID)
+            call SetUnitAbilityLevel(u, VOLCANO_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceWhirlpool == 1 then
+            call UnitAddAbility(u, WHIRLPOOL_ABILITY_ID)
+            call SetUnitAbilityLevel(u, WHIRLPOOL_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceWhiteout == 1 then
+            call UnitAddAbility(u, WHITEOUT_ABILITY_ID)
+            call SetUnitAbilityLevel(u, WHITEOUT_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceAegisWard == 1 then
+            call UnitAddAbility(u, AEGIS_WARD_ABILITY_ID)
+            call SetUnitAbilityLevel(u, AEGIS_WARD_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceAstralWard == 1 then
+            call UnitAddAbility(u, ASTRAL_WARD_ABILITY_ID)
+            call SetUnitAbilityLevel(u, ASTRAL_WARD_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceAuraOfSand == 1 then
+            call UnitAddAbility(u, AURA_OF_SAND_ABILITY_ID)
+            call SetUnitAbilityLevel(u, AURA_OF_SAND_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceBloodRush == 1 then
+            call UnitAddAbility(u, BLOODRUSH_ABILITY_ID)
+            call SetUnitAbilityLevel(u, BLOODRUSH_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceEarthrend == 1 then
+            call UnitAddAbility(u, EARTHREND_ABILITY_ID)
+            call SetUnitAbilityLevel(u, EARTHREND_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceElementalAttunement == 1 then
+            call UnitAddAbility(u, ELEMENTAL_ATTUNEMENT_ABILITY_ID)
+            call SetUnitAbilityLevel(u, ELEMENTAL_ATTUNEMENT_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceExsanguinate == 1 then
+            call UnitAddAbility(u, EXSANGUINATE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, EXSANGUINATE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceIntrusiveThrust == 1 then
+            call UnitAddAbility(u, INTRUSIVE_THRUST_ABILITY_ID)
+            call SetUnitAbilityLevel(u, INTRUSIVE_THRUST_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceGlacialSurge == 1 then
+            call UnitAddAbility(u, GLACIAL_SURGE_ABILITY_ID)
+            call SetUnitAbilityLevel(u, GLACIAL_SURGE_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceMarineDrop == 1 then
+            call UnitAddAbility(u, MARINE_DROP_ABILITY_ID)
+            call SetUnitAbilityLevel(u, MARINE_DROP_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceHurlBoulder == 1 then
+            call UnitAddAbility(u, HURL_BOULDER_CREEP_ABILITY_ID)
+            call SetUnitAbilityLevel(u, HURL_BOULDER_CREEP_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceRejuv == 1 then
+            call UnitAddAbility(u, REJUVENATION_ABILITY_ID)
+            call SetUnitAbilityLevel(u, REJUVENATION_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceSlow == 1 then
+            call UnitAddAbility(u, SLOW_CREEP_ABILITY_ID)
+            call SetUnitAbilityLevel(u, SLOW_CREEP_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceBigBadV == 1 then
+            call UnitAddAbility(u, BIG_BAD_VOODOO_ABILITY_ID)
+            call SetUnitAbilityLevel(u, BIG_BAD_VOODOO_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceManaBurn == 1 then
+            call UnitAddAbility(u, MANA_BURN_CREEP_ABILITY_ID)
+            call SetUnitAbilityLevel(u, MANA_BURN_CREEP_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceBlink == 1 then
+            call UnitAddAbility(u, BLINK_ABILITY_ID)
+            call SetUnitAbilityLevel(u, BLINK_ABILITY_ID, IMinBJ(R2I(RoundNumber * 0.6), 30))
+        endif
+
+        if RoundCreepChanceBash == 1 and DamageSourceTypeId != SLUDGE_MINION_CREEP_UNIT_ID and DamageSourceTypeId != DRAENEI_MAGE_CREEP_UNIT_ID and DamageSourceTypeId != WIND_SERPENT_CREEP_UNIT_ID and RoundCreepTypeId != WRAITH_CREEP_UNIT_ID then
+           call UnitAddAbility(u, 'ACbh')
+           call SetUnitAbilityLevel(u, 'ACbh', 1)
+        endif
+
     endfunction
 
     private function GenerateNextCreepLevelActions takes nothing returns nothing
@@ -2515,6 +2877,7 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
                 set RoundCreepChanceEnduranceAura       = GetRandomInt(1, 160) 
                 set RoundCreepChanceColdArrows          = GetRandomInt(1, 3000) 
                 set RoundCreepChanceSearingArrows       = GetRandomInt(1, 3000) 
+                set RoundCreepChanceFeedback2           = GetRandomInt(1, 30)
             endif
         endif
 
@@ -2573,6 +2936,24 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
             set RoundCreepChanceDevotionAura            = GetRandomInt(1, 100) 
             set RoundCreepChanceMagneticOscillation     = GetRandomInt(1, 2000) 
             //set RoundCreepChanceArcaneCarapace          = GetRandomInt(1, 160) 
+
+            //set RoundCreepChanceBloodTendrils = GetRandomInt(1, 4) doesnt work yet
+            set RoundCreepChanceFinalJudgment = GetRandomInt(1, 200)
+            set RoundCreepChanceFrozenBlast = GetRandomInt(1, 60)
+            set RoundCreepChanceMeteor = GetRandomInt(1, 200)
+            set RoundCreepChanceMissileStrike = GetRandomInt(1, 200)
+            set RoundCreepChanceRockslide = GetRandomInt(1, 200)
+            //set RoundCreepChanceSubterfuge = GetRandomInt(1, 4) doesnt work yet
+            //set RoundCreepChanceTornado = GetRandomInt(1, 4)
+            //set RoundCreepChanceVolcano = GetRandomInt(1, 4)
+            set RoundCreepChanceWhirlpool = GetRandomInt(1, 200)
+            set RoundCreepChanceWhiteout = GetRandomInt(1, 50)
+            set RoundCreepChanceAuraOfSand = GetRandomInt(1, 80)
+            set RoundCreepChanceBloodRush = GetRandomInt(1, 80)
+            set RoundCreepChanceEarthrend = GetRandomInt(1, 80)
+            set RoundCreepChanceExsanguinate = GetRandomInt(1, 80)
+            set RoundCreepChanceIntrusiveThrust = GetRandomInt(1, 800)
+            set RoundCreepChanceGlacialSurge = GetRandomInt(1, 80)
 
             //Chaos magic works in principle, but had one round that froze until an invisible dummy could be killed with fire shield
             //set RoundCreepChanceChaosMagic          = GetRandomInt(1, 35) 
@@ -3924,6 +4305,10 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
                         call SetUnitCustomState(creep, BONUS_MAGICPOW, RoundNumber * 2)
                     endif
 
+                    if RoundCreepChanceFinalJudgment == 1 or RoundCreepChanceMissileStrike == 1 or RoundCreepChanceMeteor == 1 then
+                        call SetUnitState(creep, UNIT_STATE_MANA, R2I(BlzGetUnitMaxHP(creep) * 1))
+                    endif
+
                     if RoundCreepTypeId == ARCHMAGE_CREEP_UNIT_ID then
                         call SetUnitCustomState(creep, BONUS_MAGICPOW, RoundNumber * 20)
                         call SetUnitCustomState(creep, BONUS_ARMOR, RoundNumber * 4)
@@ -3931,8 +4316,6 @@ library GenerateNextCreepLevel initializer init requires RandomShit, Functions, 
                     endif
 
                     call UnitAddNewAbilities(creep)
-                    call ConditionalTriggerExecute(ModifyCreepAbilitiesTrigger)
-                    //call ConditionalTriggerExecute(CreepPowerAndHpTrigger)
                     call SetUnitMoveSpeed(creep, I2R(RoundCreepMoveSpeed))
                     //if GameModeShort == true then
                         //call SetUnitAbilityLevelSwapped('A0FU', creep, R2I(RoundCreepPower) / 2)// dis gibs more dmg n shiiiet thru a skill

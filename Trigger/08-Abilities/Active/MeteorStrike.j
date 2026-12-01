@@ -479,14 +479,14 @@ library MeteorStrike requires RandomShit, TimerUtils
     //============================================================
     // Cast
     //============================================================
-    function CastMeteorStrike takes unit hero, real x, real y, integer lvl returns nothing
+    function CastMeteorStrike takes unit caster, real x, real y, integer lvl returns nothing
         local timer t = NewTimer()
         local integer id = GetHandleId(t)
 
         call SaveReal(udg_Hash, id, 1, x)
         call SaveReal(udg_Hash, id, 2, y)
         call SaveInteger(udg_Hash, id, 3, lvl)
-        call SaveUnitHandle(udg_Hash, id, 4, hero)
+        call SaveUnitHandle(udg_Hash, id, 4, caster)
 
         call TimerStart(t, IMPACT_DELAY, false, function MeteorStrike_Impact)
 

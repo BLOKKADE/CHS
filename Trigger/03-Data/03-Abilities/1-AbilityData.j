@@ -1229,7 +1229,7 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         call SetLastObjectElement(Element_Arcane, 1)
 
         //207 - Tornado 
-        call SaveAbilData(TORNADO_ABILITY_ID, TORNADO_ITEM_ID, false, 0, 0, false, Order_Instant, "tunnel")
+        call SaveAbilData(TORNADO_ABILITY_ID, TORNADO_ITEM_ID, false, 0, 0, false, Order_Instant, "tornado")
         call SetLastObjectElement(Element_Wind, 1)
 
         //208 - Elemental Attunement
@@ -1247,7 +1247,7 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         call SetLastObjectElement(Element_Arcane, 1)    
 
         //209 - Meteor Strike
-        call SaveAbilData(METEOR_STRIKE_ABILITY_ID, METEOR_STRIKE_ITEM_ID, false, 0, 0, false, Order_Point, "revenge")
+        call SaveAbilData(METEOR_STRIKE_ABILITY_ID, METEOR_STRIKE_ITEM_ID, false, 0, 0, false, Order_Point, "deathanddecay")
         call SetLastObjectElement(Element_Fire, 1)
         call SetLastObjectElement(Element_Earth, 1)
 
@@ -1257,7 +1257,7 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         call SetLastObjectElement(Element_Earth, 1)
 
         //211 - Intrusive Thrust
-        call SaveAbilData(INTRUSIVE_THRUST_ABILITY_ID, INTRUSIVE_THRUST_ITEM_ID, false, 0, 0, false, Order_None, "channel")
+        call SaveAbilData(INTRUSIVE_THRUST_ABILITY_ID, INTRUSIVE_THRUST_ITEM_ID, false, 0, 0, false, Order_None, "transmute")
         call SetLastObjectElement(Element_Blood, 2)
         call SetLastAbilityPlain()
 
@@ -1266,7 +1266,7 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         call SetLastObjectElement(Element_Earth, 1)
 
         //213 - Whiteout
-        call SaveAbilData(WHITEOUT_ABILITY_ID, WHITEOUT_ITEM_ID, false, 0, 0, false, Order_Target, "transmute")
+        call SaveAbilData(WHITEOUT_ABILITY_ID, WHITEOUT_ITEM_ID, false, 0, 0, false, Order_Target, "wispharvest")
         call SetLastObjectElement(Element_Cold, 1)
 
         //214 - Bloodrush
@@ -1274,7 +1274,7 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         call SetLastObjectElement(Element_Blood, 1)
 
         //215 - Rockslide 
-        call SaveAbilData(ROCKSLIDE_ABILITY_ID, ROCKSLIDE_ITEM_ID, false, 0, 0, false, Order_Instant, "tunnel")
+        call SaveAbilData(ROCKSLIDE_ABILITY_ID, ROCKSLIDE_ITEM_ID, false, 0, 0, false, Order_Instant, "soullantern")
         call SetLastObjectElement(Element_Earth, 1)
 
         //216 - Missile Strike
@@ -1327,8 +1327,8 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         call SaveAbilData(FINAL_JUDGMENT_ABILITY_ID, FINAL_JUDGMENT_ITEM_ID, false, 0, 0, false, Order_Point, "elementalfury")
         call SetLastObjectElement(Element_Light, 1)
 
-        //228 - Frozen Burst
-        call SaveAbilData(FROZEN_BURST_ABILITY_ID, FROZEN_BURST_ITEM_ID, false, 0, 0, true, Order_Instant, "channel")
+        //228 - Frozen Blast
+        call SaveAbilData(FROZEN_BLAST_ABILITY_ID, FROZEN_BLAST_ITEM_ID, false, 0, 0, true, Order_Instant, "ritualdagger")
         call SetLastObjectElement(Element_Cold, 1)
 
         //229 - Mudslide
@@ -1341,7 +1341,7 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         //call SetLastObjectElement(Element_Fire, 1)
 
         //231 - Subterfuge
-        call SaveAbilData(SUBTERFUGE_ABILITY_ID, SUBTERFUGE_ITEM_ID, false, 0, 0, false, Order_Target, "channel")
+        call SaveAbilData(SUBTERFUGE_ABILITY_ID, SUBTERFUGE_ITEM_ID, false, 0, 0, false, Order_Target, "consecration")
         call SetLastObjectElement(Element_Arcane, 1)
 
         //232 - Void Rip
@@ -1366,11 +1366,11 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         call SetLastObjectElement(Element_Light, 1)
 
         //238 - Blood Tendrils
-        call SaveAbilData(BLOOD_TENDRIL_ABILITY_ID, BLOOD_TENDRIL_ITEM_ID, false, 0, 0, false, Order_Instant, "channel")
+        call SaveAbilData(BLOOD_TENDRIL_ABILITY_ID, BLOOD_TENDRIL_ITEM_ID, false, 0, 0, false, Order_Instant, "burrow")
         call SetLastObjectElement(Element_Blood, 1)
 
         //239 - Whirlpool
-        call SaveAbilData(WHIRLPOOL_ABILITY_ID, WHIRLPOOL_ITEM_ID, false, 0, 0, false, Order_Point, "flare")
+        call SaveAbilData(WHIRLPOOL_ABILITY_ID, WHIRLPOOL_ITEM_ID, false, 0, 0, false, Order_Point, "deathanddecay")
         call SetLastObjectElement(Element_Water, 1)
 
         //240 - Nether Shield
@@ -1378,7 +1378,7 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
         //call SetLastObjectElement(Element_Dark, 1)
 
         //241 - Earthrend
-        call SaveAbilData(EARTHREND_ABILITY_ID, EARTHREND_ITEM_ID, false, 0, 0, true, Order_Instant, "channel")
+        call SaveAbilData(EARTHREND_ABILITY_ID, EARTHREND_ITEM_ID, false, 0, 0, true, Order_Instant, "darkritual")
         call SetLastObjectElement(Element_Earth, 1)
 
         //242 - Toxin Ward
@@ -1641,9 +1641,6 @@ library AbilityData initializer init requires Table, IdLibrary, Utility
     function InitCreepAbilities takes nothing returns nothing
         //Hurl Boulder
         call SaveCreepAbilityData(HURL_BOULDER_CREEP_ABILITY_ID, Target_Enemy, Order_Target, "creepthunderbolt")
-
-        //Rejuvenation
-        call SaveCreepAbilityData(REJUVENATION_CREEP_ABILITY_ID, Target_Ally, Order_Target, "rejuvination")
 
         //Faerie Fire
         call SaveCreepAbilityData(FAERIE_FIRE_CREEP_ABILITY_ID, Target_Enemy, Order_Target, "faeriefire")

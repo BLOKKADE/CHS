@@ -1,12 +1,7 @@
 library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, optional DummyOrder
 
     globals
-        // ===================== CONFIG =====================
-        // These must already exist as global constants:
-        //   BLOOD_TENDRIL_DEBUFF_ABILITY_ID   a dummy ability whose only job is to put that debuff on a unit
-        //   BLOOD_TENDRIL_BUFF_ID, BLOOD_TENDRIL_ABILITY_ID
 
-        // The tendrils
         private constant integer BASE_TENDRILS       = 7       // tendrils with no Blood elements
         private constant integer MAX_TENDRILS        = 32      // hard cap (base + Blood). If you change this, also change the array sizes in BloodCast
         private constant real    DEGREES_PER_TENDRIL = 5.      // every tendril adds this much to the arc (7 * 5 = 35 degrees base)
@@ -104,8 +99,8 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
 
     // Puts the Blood Tendril debuff on a unit by having a dummy cast the debuff ability on it.
     // This is the ONLY place that touches your dummy-cast system.
-    private function ApplyDebuff takes unit hero, unit target returns nothing
-        call DummyOrder.create(hero, GetUnitX(target), GetUnitY(target), GetUnitFacing(hero), 2).addActiveAbility(BLOOD_TENDRIL_DEBUFF_ABILITY_ID, 1, OrderId(DEBUFF_ORDER)).target(target).activate()
+    private function ApplyDebuff takes unit caster, unit target returns nothing
+        call DummyOrder.create(caster, GetUnitX(target), GetUnitY(target), GetUnitFacing(caster), 2).addActiveAbility(BLOOD_TENDRIL_DEBUFF_ABILITY_ID, 1, OrderId(DEBUFF_ORDER)).target(target).activate()
     endfunction
 
     //==================================================================
@@ -228,7 +223,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
     // NOTE: vJass needs literal array sizes: 32 = MAX_TENDRILS, 96 = MAX_TENDRILS * LAYERS, 16 = max FLARE_BOLTS
     //==================================================================
     private struct BloodCast
-        unit hero
+        unit caster
         player owner
         integer level
         real dmgHit
@@ -430,25 +425,25 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
 
             // the hit
             set udg_NextDamageAbilitySource = BLOOD_TENDRIL_ABILITY_ID
-            call Damage.applyPhys(.hero, u, .dmgHit, false, false, ATTACK_TYPE_NORMAL, WEAPON_TYPE_WHOKNOWS)
+            call Damage.applyPhys(.caster, u, .dmgHit, false, false, ATTACK_TYPE_NORMAL, WEAPON_TYPE_WHOKNOWS)
             call DestroyEffect(AddSpecialEffectTarget(BLOOD_MODEL, u, "chest"))
 
             // the bleed: the debuff goes on (or is refreshed), and a stack is added
             if GetWidgetLife(u) > 0.405 then
-                call BloodDot.apply(.hero, u, .dmgTick)
+                call BloodDot.apply(.caster, u, .dmgTick)
             endif
         endmethod
 
         //--------------------------------------------------------
         // tx, ty are kept so the dispatcher call doesn't need to change, but they are
         // intentionally ignored: the fan always fires the way the hero is FACING.
-        static method create takes unit hero, real tx, real ty, integer lvl returns thistype
+        static method create takes unit caster, real tx, real ty, integer lvl returns thistype
             local thistype this = thistype.allocate()
-            local real x = GetUnitX(hero)
-            local real y = GetUnitY(hero)
-            local real base = GetUnitFacing(hero) * bj_DEGTORAD
+            local real x = GetUnitX(caster)
+            local real y = GetUnitY(caster)
+            local real base = GetUnitFacing(caster) * bj_DEGTORAD
             local real step = DEGREES_PER_TENDRIL * bj_DEGTORAD
-            local integer count = BASE_TENDRILS + GetUnitElementCount(hero, Element_Blood)
+            local integer count = BASE_TENDRILS + GetUnitElementCount(caster, Element_Blood)
             local real total
             local integer i = 0
             local integer k = 0
@@ -457,8 +452,8 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
                 set count = MAX_TENDRILS
             endif
 
-            set .hero   = hero
-            set .owner  = GetOwningPlayer(hero)
+            set .caster = caster
+            set .owner  = GetOwningPlayer(caster)
             set .level  = lvl
             set .hx     = x
             set .hy     = y
@@ -468,7 +463,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             set .hit    = CreateGroup()
 
             // damage: per level, plus a share of the hero's attack damage. The bleed is per level only (per stack).
-            set .dmgHit  = HIT_PER_LEVEL * I2R(lvl) + HIT_ATTACK_FRACTION * HeroAttackDamage(hero)
+            set .dmgHit  = HIT_PER_LEVEL * I2R(lvl) + HIT_ATTACK_FRACTION * HeroAttackDamage(caster)
             set .dmgTick = DOT_PER_LEVEL * I2R(lvl)
 
             // the tendrils: each owns a DEGREES_PER_TENDRIL slice of the arc, and the whole arc is centred on the hero's facing
@@ -487,8 +482,8 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
                 set .flare[k] = null
                 set k = k + 1
             endloop
-            call DestroyEffect(AddSpecialEffectTarget(BLOOD_MODEL, hero, "chest"))
-            call DestroyEffect(AddSpecialEffectTarget(BLOOD_MODEL, hero, "origin"))
+            call DestroyEffect(AddSpecialEffectTarget(BLOOD_MODEL, caster, "chest"))
+            call DestroyEffect(AddSpecialEffectTarget(BLOOD_MODEL, caster, "origin"))
 
             set CastActive[CastCount] = this
             set CastCount = CastCount + 1
@@ -511,9 +506,9 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             local unit u
 
             // keep track of the hero
-            if GetWidgetLife(.hero) > 0.405 then
-                set .hx = GetUnitX(.hero)
-                set .hy = GetUnitY(.hero)
+            if GetWidgetLife(.caster) > 0.405 then
+                set .hx = GetUnitX(.caster)
+                set .hy = GetUnitY(.caster)
             endif
 
             if .flareOn then
@@ -538,7 +533,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
                             exitwhen u == null
                             call GroupRemoveUnit(Grp, u)
 
-                            if not IsUnitInGroup(u, .hitG[i]) and IsValidEnemy(u, .hero, .owner) then
+                            if not IsUnitInGroup(u, .hitG[i]) and IsValidEnemy(u, .caster, .owner) then
                                 set dx = GetUnitX(u) - .px[i]
                                 set dy = GetUnitY(u) - .py[i]
                                 set d = SquareRoot(dx * dx + dy * dy)
@@ -612,7 +607,7 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
             call .clearFlare()
             call DestroyGroup(.hit)
             set .hit = null
-            set .hero = null
+            set .caster = null
         endmethod
 
         //--------------------------------------------------------
@@ -640,11 +635,11 @@ library BloodTendrils requires GetObjectElement, CastSpellOnTarget, RandomShit, 
     //==================================================================
     // Public entry point, called from your ability dispatcher.
     // The fan always fires the way the hero is facing; x, y are accepted but ignored.
-    function CastBloodTendrils takes unit hero, real x, real y, integer lvl returns nothing
-        if hero == null then
+    function CastBloodTendrils takes unit caster, real x, real y, integer lvl returns nothing
+        if caster == null then
             return
         endif
-        call BloodCast.create(hero, x, y, lvl)
+        call BloodCast.create(caster, x, y, lvl)
     endfunction
 
 endlibrary

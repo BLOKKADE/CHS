@@ -92,7 +92,7 @@ library FrozenBurst initializer Init requires Cooldown, GetObjectElement
     //==================================================================
     // Public entry point - no target needed, bursts from the hero.
     //==================================================================
-    function CastFrozenBurst takes unit caster, integer lvl returns nothing
+    function CastFrozenBlast takes unit caster, integer lvl returns nothing
         local player owner = GetOwningPlayer(caster)
         local real cx = GetUnitX(caster)
         local real cy = GetUnitY(caster)
@@ -102,9 +102,9 @@ library FrozenBurst initializer Init requires Cooldown, GetObjectElement
         local unit u
         local effect fx
 
-        call AbilStartCD(caster, FROZEN_BURST_ABILITY_ID, COOLDOWN)
+        call AbilStartCD(caster, FROZEN_BLAST_ABILITY_ID, COOLDOWN)
 
-        call DebugMsg("Frozen Burst: cold=" + I2S(cold) + " dmg=" + R2S(dmg))
+        call DebugMsg("Frozen Blast: cold=" + I2S(cold) + " dmg=" + R2S(dmg))
 
         set fx = AddSpecialEffect(SFX_BURST, cx, cy)
         call BlzSetSpecialEffectScale(fx, FX_SCALE)

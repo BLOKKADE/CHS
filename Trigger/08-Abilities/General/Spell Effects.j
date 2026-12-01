@@ -83,16 +83,16 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
 
         //Whiteout
         elseif abilId == WHITEOUT_ABILITY_ID then
-            call CastWhiteout(hero, target, lvl)
+            call CastWhiteout(caster, target, lvl)
             call CreateTextTagTimerColor("Whiteout!", 0.8, GetUnitX(target), GetUnitY(target), 80, 2, 180, 0, 255)
 
         //Chaos Ward
         elseif abilId == CHAOS_WARD_ABILITY_ID then
-            call CastChaosWard(hero, x, y, lvl)
+            call CastChaosWard(caster, x, y, lvl)
 
         //Aegis Ward
         elseif abilId == AEGIS_WARD_ABILITY_ID then
-            call CastAegisWard(hero, x, y, lvl)
+            call CastAegisWard(caster, x, y, lvl)
 
         //Astral Ward
         elseif abilId == ASTRAL_WARD_ABILITY_ID then
@@ -114,9 +114,9 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
         elseif abilId == FINAL_JUDGMENT_ABILITY_ID then
             call CastFinalJudgment(caster, x, y, lvl)
 
-        //Frozen Burst
-        elseif abilId == FROZEN_BURST_ABILITY_ID then
-            call CastFrozenBurst(caster, lvl)
+        //Frozen Blast
+        elseif abilId == FROZEN_BLAST_ABILITY_ID then
+            call CastFrozenBlast(caster, lvl)
 
         //Phoenix Fury
         elseif abilId == PHOENIX_FURY_ABILITY_ID then
@@ -125,9 +125,9 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
         //Glacial Surge
         elseif abilId == GLACIAL_SURGE_ABILITY_ID then
             if target != null then
-                call CastGlacialSurge(caster, GetUnitX(target), GetUnitY(target), lvl)
+                call CastGlacialSurge(hero, GetUnitX(target), GetUnitY(target), lvl)
             elseif x != 0.00 and y != 0.00 then
-                call CastGlacialSurge(caster, x, y, lvl)
+                call CastGlacialSurge(hero, x, y, lvl)
             endif
 
         //Time Dilation
@@ -140,19 +140,19 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
 
         //Thunderslam
         elseif abilId == THUNDER_SLAM_ABILITY_ID then
-            call CastThunderSlam(hero, x, y)
+            call CastThunderSlam(caster, x, y)
 
         //Exsanguinate
         elseif abilId == EXSANGUINATE_ABILITY_ID then
-            call CastExsanguinate(hero, x, y)
+            call CastExsanguinate(caster, x, y)
 
         //Blood Tendrils
         elseif abilId == BLOOD_TENDRIL_ABILITY_ID then
-            call CastBloodTendrils(hero, x, y, lvl)
+            call CastBloodTendrils(caster, x, y, lvl)
 
         //Whirlpool
         elseif abilId == WHIRLPOOL_ABILITY_ID then
-            call CastWhirlpool(hero, x, y, lvl)
+            call CastWhirlpool(caster, x, y, lvl)
 
         //Lightning Ball
         elseif abilId == LIGHTNING_BALL_ABILITY_ID then
@@ -160,35 +160,35 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
 
         //Missile Strike
         elseif abilId == MISSILE_STRIKE_ABILITY_ID then
-            call CastMissileStrike(hero, x, y, lvl)
+            call CastMissileStrike(caster, x, y, lvl)
 
         //Spawn Tentacles
         elseif abilId == SUMMON_TENTACLE_ABILITY_ID then
-            call CastTentacleLine(hero, x, y, lvl)
+            call CastTentacleLine(caster, x, y, lvl)
 
         //Marine Drop
         elseif abilId == MARINE_DROP_ABILITY_ID then
-            call CastMarineDrop(hero, x, y)
+            call CastMarineDrop(caster, x, y)
 
         //Rockslide
         elseif abilId == ROCKSLIDE_ABILITY_ID then
-            call CastRockslide(hero, lvl)
+            call CastRockslide(caster, lvl)
 
         //Charged Beam
         elseif abilId == CHARGED_BEAM_ABILITY_ID then
-            call CastChargedBeam(hero, x, y, lvl)
+            call CastChargedBeam(caster, x, y, lvl)
 
         //Mud Slide
         elseif abilId == MUD_SLIDE_ABILITY_ID then
-            call CastMudSlide(hero, x, y, lvl)
+            call CastMudSlide(caster, x, y, lvl)
 
         //Subterfuge
         elseif abilId == SUBTERFUGE_ABILITY_ID then
-            call CastSubterfuge(hero, GetSpellTargetUnit(), lvl)
+            call CastSubterfuge(caster, GetSpellTargetUnit(), lvl)
 
         //Void Rip
         elseif abilId == VOID_RIP_ABILITY_ID then
-            call CastVoidRip(hero, GetSpellTargetUnit(), lvl)
+            call CastVoidRip(caster, GetSpellTargetUnit(), lvl)
 
         //Earthrend
         elseif abilId == EARTHREND_ABILITY_ID then
@@ -201,20 +201,20 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
 
         //Bloodlust
         elseif abilId == BLOODLUST_ABILITY_ID then
-            call CastBloodlust(hero, target, lvl)
+            call CastBloodlust(caster, target, lvl)
             call CreateTextTagTimerColor("Bloodlust!", 0.8, GetUnitX(target), GetUnitY(target), 80, 2, 0, 255, 0)
 
         //Intrusive Thrust
         elseif abilId == INTRUSIVE_THRUST_ABILITY_ID then
-            call CastIntrusiveThrust(hero, target, lvl)
+            call CastIntrusiveThrust(caster, target, lvl)
 
         //Inner Fire
         elseif abilId == INNER_FIRE_ABILITY_ID then
-            call CastInnerFire(hero, target, lvl)
+            call CastInnerFire(caster, target, lvl)
 
         //Battle Roar
         elseif abilId == BATTLE_ROAR_ABILITY_ID then
-            call CastBattleRoar(hero, abilId, lvl)
+            call CastBattleRoar(caster, abilId, lvl)
 
         //Cyclone
         elseif abilId == CYCLONE_ABILITY_ID then
@@ -290,19 +290,19 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
 
         //Whirlwind
         elseif abilId == WHIRLWIND_ABILITY_ID then
-            call CastWhirlwind(hero, x, y, lvl)
+            call CastWhirlwind(caster, x, y, lvl)
 
         //Extra dimensional cooperation
         elseif abilId == EXTRADIMENSIONAL_COOPERATION_ABILITY_ID then
-            call ExtradimensionalCooperation(hero, abilId, lvl)
+            call ExtradimensionalCooperation(caster, abilId, lvl)
 
         //Frost Bolt
         elseif abilId == FROST_BOLT_ABILITY_ID then
-            call UsFrostBolt(hero,target,120 * lvl * (1 + 0.25 * R2I(GetUnitElementCount(hero,Element_Dark))), GetUnitElementCount(hero,Element_Cold))
+            call UsFrostBolt(caster,target,120 * lvl * (1 + 0.25 * R2I(GetUnitElementCount(caster,Element_Dark))), GetUnitElementCount(caster,Element_Cold))
 
         //Sand of time
         elseif abilId == SAND_OF_TIME_ABILITY_ID then
-            call CastSandOfTime(hero,1.75 + 0.25 * lvl)
+            call CastSandOfTime(caster,1.75 + 0.25 * lvl)
 
       /*  //Purge wait
         elseif abilId == PURGE_ABILITY_ID then
@@ -328,15 +328,15 @@ library AbilityChannel requires RandomShit, ShadowBladeItem, Earthrend, BlessedS
 
         // Death and Decay
         elseif abilId == DEATH_AND_DECAY_ABILITY_ID then
-            call CastDeathAndDecay(hero, x, y, lvl)
+            call CastDeathAndDecay(caster, x, y, lvl)
 
         // Meteor Strike
         elseif abilId == METEOR_STRIKE_ABILITY_ID then
-            call CastMeteorStrike(hero, x, y, lvl)    
+            call CastMeteorStrike(caster, x, y, lvl)    
 
         // Tornado
         elseif abilId == TORNADO_ABILITY_ID then
-            call CastTornado(hero, lvl)
+            call CastTornado(caster, lvl)
 
         // Spirit Shackle (if you try to add a text tag here, it will cancel the ability's effect)
         //elseif abilId == SPIRIT_SHACKLE_ABILITY_ID then

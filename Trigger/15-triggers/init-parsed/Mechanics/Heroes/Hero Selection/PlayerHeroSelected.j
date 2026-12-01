@@ -94,11 +94,11 @@ library PlayerHeroSelected requires RandomShit, Functions, LoadCommand, ShopInde
             set FloatingTextTomes = ShopText(1150, -535, "Tomes", 255, 255, 255) // tomes
             set FloatingTextGloryShops = ShopText(-1100, -240, "Glory Shops", 255, 255, 255) // glory shops
 
-            call SetShopIndex(CreateUnit(p, INFO_SHOP_1_UNIT_ID, 2040, 1175, GetRandomReal(0.00, 360.00))) //info shop 1
-            call SetShopIndex(CreateUnit(p, INFO_SHOP_2_UNIT_ID, 2345, 1240, GetRandomReal(0.00, 360.00))) //info shop 2
-            call SetShopIndex(CreateUnit(p, INFO_SHOP_3_UNIT_ID, 2635, 1200, GetRandomReal(0.00, 360.00))) //info shop 3
-            call SetShopIndex(CreateUnit(p, INFO_SHOP_4_UNIT_ID, 2900, 1160, GetRandomReal(0.00, 360.00))) //info shop 4
-            set FloatingTextInfoShops = ShopText(2400, 1050, "Info Shops", 255, 255, 255) // glory shops
+            //call SetShopIndex(CreateUnit(p, INFO_SHOP_1_UNIT_ID, 2040, 1175, GetRandomReal(0.00, 360.00))) //info shop 1
+            //call SetShopIndex(CreateUnit(p, INFO_SHOP_2_UNIT_ID, 2345, 1240, GetRandomReal(0.00, 360.00))) //info shop 2
+            //call SetShopIndex(CreateUnit(p, INFO_SHOP_3_UNIT_ID, 2635, 1200, GetRandomReal(0.00, 360.00))) //info shop 3
+            //call SetShopIndex(CreateUnit(p, INFO_SHOP_4_UNIT_ID, 2900, 1160, GetRandomReal(0.00, 360.00))) //info shop 4
+            //set FloatingTextInfoShops = ShopText(2400, 1050, "Info Shops", 255, 255, 255) // glory shops
 
         set ShopsCreated = true
 

@@ -149,7 +149,7 @@ library Whirlpool requires GetObjectElement, CastSpellOnTarget, RandomShit
     //   20s       Gone.
     //==================================================================
     private struct WhirlpoolInstance
-        unit hero
+        unit caster
         player owner
         integer level
         real cx
@@ -184,16 +184,16 @@ library Whirlpool requires GetObjectElement, CastSpellOnTarget, RandomShit
         effect array orb[56]
 
         //--------------------------------------------------------
-        static method create takes unit hero, real x, real y, integer lvl returns thistype
+        static method create takes unit caster, real x, real y, integer lvl returns thistype
             local thistype this = thistype.allocate()
             local integer total = WHIRL_ARMS * WHIRL_PER_ARM
-            local integer water = GetUnitElementCount(hero, Element_Water)
+            local integer water = GetUnitElementCount(caster, Element_Water)
             local real grown
             local real half
             local integer i = 0
 
-            set .hero    = hero
-            set .owner   = GetOwningPlayer(hero)
+            set .caster    = caster
+            set .owner   = GetOwningPlayer(caster)
             set .level   = lvl
             set .cx      = x
             set .cy      = y
@@ -426,7 +426,7 @@ library Whirlpool requires GetObjectElement, CastSpellOnTarget, RandomShit
 
             if IsUnitEnemy(u, .owner) and GetWidgetLife(u) > 0.405 then
                 set udg_NextDamageAbilitySource = WHIRLPOOL_ABILITY_ID
-                call Damage.applyMagic(.hero, u, DMG_PER_LEVEL * I2R(.level), false, DAMAGE_TYPE_MAGIC)
+                call Damage.applyMagic(.caster, u, DMG_PER_LEVEL * I2R(.level), false, DAMAGE_TYPE_MAGIC)
             endif
 
             set u = null
@@ -682,7 +682,7 @@ library Whirlpool requires GetObjectElement, CastSpellOnTarget, RandomShit
             call DestroyGroup(.flyG)
             set .caughtG = null
             set .flyG = null
-            set .hero = null
+            set .caster = null
         endmethod
 
         //--------------------------------------------------------
@@ -709,11 +709,11 @@ library Whirlpool requires GetObjectElement, CastSpellOnTarget, RandomShit
 
     //==================================================================
     // Public entry point, called from your ability dispatcher. (x, y) is the centre of the whirlpool.
-    function CastWhirlpool takes unit hero, real x, real y, integer lvl returns nothing
-        if hero == null then
+    function CastWhirlpool takes unit caster, real x, real y, integer lvl returns nothing
+        if caster == null then
             return
         endif
-        call WhirlpoolInstance.create(hero, x, y, lvl)
+        call WhirlpoolInstance.create(caster, x, y, lvl)
     endfunction
 
 endlibrary

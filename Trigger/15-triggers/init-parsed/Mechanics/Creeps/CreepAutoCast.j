@@ -130,7 +130,7 @@ library CreepAutoCast initializer init requires RandomShit
             endif
 
             // Blink
-            if (GetUnitAbilityLevel(creep, BLINK_CREEP_ABILITY_ID) > 0) then
+            if (GetUnitAbilityLevel(creep, BLINK_ABILITY_ID) > 0) then
                 set RoundCreepAbilCastChance = GetRandomInt(1, 4)
                 if (RoundCreepAbilCastChance == 1) then
                     // Blink to random unit with an offset
@@ -183,6 +183,57 @@ library CreepAutoCast initializer init requires RandomShit
                 endif
             endif
 
+            // Glacial Surge
+            if (GetUnitAbilityLevel(creep, GLACIAL_SURGE_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 4)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(600.00, creepLocation, Condition(function BlinkUnitFilter))
+                    set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
+                    set offsetLocation = OffsetLocation(randomUnitLocation, GetRandomReal(-100.00, 100.00), GetRandomReal(-100.00, 100.00))
+
+                    call IssuePointOrderLoc(creep, "deathanddecay", offsetLocation)
+                    
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                    call RemoveLocation(randomUnitLocation)
+                    call RemoveLocation(offsetLocation)
+                endif
+            endif
+
+            // Exsanguinate
+            if (GetUnitAbilityLevel(creep, EXSANGUINATE_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 4)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(600.00, creepLocation, Condition(function BlinkUnitFilter))
+                    set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
+                    set offsetLocation = OffsetLocation(randomUnitLocation, GetRandomReal(-10.00, 10.00), GetRandomReal(-10.00, 10.00))
+
+                    call IssuePointOrderLoc(creep, "drain", offsetLocation)
+                    
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                    call RemoveLocation(randomUnitLocation)
+                    call RemoveLocation(offsetLocation)
+                endif
+            endif
+
+            // Volcano
+            if (GetUnitAbilityLevel(creep, VOLCANO_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 4)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(600.00, creepLocation, Condition(function BlinkUnitFilter))
+                    set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
+                    set offsetLocation = OffsetLocation(randomUnitLocation, GetRandomReal(-100.00, 100.00), GetRandomReal(-100.00, 100.00))
+
+                    call IssuePointOrderLoc(creep, "volcano", offsetLocation)
+                    
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                    call RemoveLocation(randomUnitLocation)
+                    call RemoveLocation(offsetLocation)
+                endif
+            endif
+
             // Acid Spray
             if (GetUnitAbilityLevel(creep, ACID_SPRAY_ABILITY_ID) > 0) then
                 set RoundCreepAbilCastChance = GetRandomInt(1, 4)
@@ -226,6 +277,74 @@ library CreepAutoCast initializer init requires RandomShit
                     set offsetLocation = OffsetLocation(randomUnitLocation, GetRandomReal(-100.00, 100.00), GetRandomReal(-100.00, 100.00))
 
                     call IssuePointOrderLoc(creep, "blizzard", offsetLocation)
+                    
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                    call RemoveLocation(randomUnitLocation)
+                    call RemoveLocation(offsetLocation)
+                endif
+            endif
+
+            // Meteor strike
+            if (GetUnitAbilityLevel(creep, METEOR_STRIKE_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 6)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(800.00, creepLocation, Condition(function BlinkUnitFilter))
+                    set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
+                    set offsetLocation = OffsetLocation(randomUnitLocation, GetRandomReal(-100.00, 100.00), GetRandomReal(-100.00, 100.00))
+
+                    call IssuePointOrderLoc(creep, "deathanddecay", offsetLocation)
+                    
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                    call RemoveLocation(randomUnitLocation)
+                    call RemoveLocation(offsetLocation)
+                endif
+            endif
+
+            // Whirlpool
+            if (GetUnitAbilityLevel(creep, WHIRLPOOL_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 6)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(800.00, creepLocation, Condition(function BlinkUnitFilter))
+                    set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
+                    set offsetLocation = OffsetLocation(randomUnitLocation, GetRandomReal(-300.00, 300.00), GetRandomReal(-300.00, 300.00))
+
+                    call IssuePointOrderLoc(creep, "deathanddecay", offsetLocation)
+                    
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                    call RemoveLocation(randomUnitLocation)
+                    call RemoveLocation(offsetLocation)
+                endif
+            endif
+
+            // Missile Strike
+            if (GetUnitAbilityLevel(creep, MISSILE_STRIKE_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 6)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(800.00, creepLocation, Condition(function BlinkUnitFilter))
+                    set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
+                    set offsetLocation = OffsetLocation(randomUnitLocation, GetRandomReal(-100.00, 100.00), GetRandomReal(-100.00, 100.00))
+
+                    call IssuePointOrderLoc(creep, "deathanddecay", offsetLocation)
+                    
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                    call RemoveLocation(randomUnitLocation)
+                    call RemoveLocation(offsetLocation)
+                endif
+            endif
+
+            // Final judgment
+            if (GetUnitAbilityLevel(creep, FINAL_JUDGMENT_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 6)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(800.00, creepLocation, Condition(function BlinkUnitFilter))
+                    set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
+                    set offsetLocation = OffsetLocation(randomUnitLocation, GetRandomReal(-100.00, 100.00), GetRandomReal(-100.00, 100.00))
+
+                    call IssuePointOrderLoc(creep, "elementalfury", offsetLocation)
                     
                     // Cleanup
                     call DestroyGroup(tempGroup)
@@ -377,6 +496,27 @@ library CreepAutoCast initializer init requires RandomShit
                     set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
 
                     call IssuePointOrderLoc(creep, "carrionswarm", randomUnitLocation)
+
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                    call RemoveLocation(randomUnitLocation)
+                endif
+            endif
+
+            // Blood tendril
+            if (GetUnitAbilityLevel(creep, BLOOD_TENDRIL_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 4)
+                if (RoundCreepAbilCastChance == 1) then
+                    if (GameModeShort == true) then
+                        call SetUnitAbilityLevel(creep, BLOOD_TENDRIL_ABILITY_ID, ((RoundNumber * 4) / RoundCreepNumber))
+                    else
+                        call SetUnitAbilityLevel(creep, BLOOD_TENDRIL_ABILITY_ID, (((RoundNumber * 4) / RoundCreepNumber) / 2))
+                    endif
+
+                    set tempGroup = GetUnitsInRangeOfLocMatching(800.00, creepLocation, Condition(function ShockwaveUnitFilter))
+                    set randomUnitLocation = GetUnitLoc(GroupPickRandomUnit(tempGroup))
+
+                    call IssuePointOrderLoc(creep, "burrow", randomUnitLocation)
 
                     // Cleanup
                     call DestroyGroup(tempGroup)
@@ -922,13 +1062,13 @@ library CreepAutoCast initializer init requires RandomShit
             endif*/
 
             // Rejuvination
-            if (GetUnitAbilityLevel(creep, REJUVENATION_CREEP_ABILITY_ID) > 0) then
+            if (GetUnitAbilityLevel(creep, REJUVENATION_ABILITY_ID) > 0) then
                 set RoundCreepAbilCastChance = GetRandomInt(1, 5)
                 if (RoundCreepAbilCastChance == 1) then
                     if (GameModeShort == true) then
-                        call SetUnitAbilityLevel(creep, REJUVENATION_CREEP_ABILITY_ID, R2I(RoundNumber * 1.2))
+                        call SetUnitAbilityLevel(creep, REJUVENATION_ABILITY_ID, R2I(RoundNumber * 1.2))
                     else
-                        call SetUnitAbilityLevel(creep, REJUVENATION_CREEP_ABILITY_ID, R2I(RoundNumber * 0.6))
+                        call SetUnitAbilityLevel(creep, REJUVENATION_ABILITY_ID, R2I(RoundNumber * 0.6))
                     endif
 
                     // Cast rejuvination on ally creep
@@ -1240,8 +1380,44 @@ library CreepAutoCast initializer init requires RandomShit
                 endif
             endif
 
+            // Whiteout
+            if (GetUnitAbilityLevel(creep, WHITEOUT_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 5)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(600.00, creepLocation, Condition(function SlowUnitFilter))
+
+                    call IssueTargetOrder(creep, "wispharvest", GroupPickRandomUnit(tempGroup))
+
+                    call DestroyGroup(tempGroup)
+                endif
+            endif
+
+            // Intrusive thrust
+            if (GetUnitAbilityLevel(creep, INTRUSIVE_THRUST_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 5)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(600.00, creepLocation, Condition(function SlowUnitFilter))
+
+                    call IssueTargetOrder(creep, "transmute", GroupPickRandomUnit(tempGroup))
+
+                    call DestroyGroup(tempGroup)
+                endif
+            endif
+
+            // Subterfuge
+            if (GetUnitAbilityLevel(creep, SUBTERFUGE_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 5)
+                if (RoundCreepAbilCastChance == 1) then
+                    set tempGroup = GetUnitsInRangeOfLocMatching(600.00, creepLocation, Condition(function SlowUnitFilter))
+
+                    call IssueTargetOrder(creep, "consecration", GroupPickRandomUnit(tempGroup))
+
+                    call DestroyGroup(tempGroup)
+                endif
+            endif
+
             // Voodoo
-            if (GetUnitAbilityLevel(creep, BIGBADVOODOO_CREEP_ABILITY_ID) > 0 and (not UnitHasBuffBJ(creep, 'BOvd'))) then
+            if (GetUnitAbilityLevel(creep, BIG_BAD_VOODOO_ABILITY_ID) > 0 and (not UnitHasBuffBJ(creep, 'BOvd'))) then
                 set RoundCreepAbilCastChance = GetRandomInt(1, 5)
                 if (RoundCreepAbilCastChance == 1) then
                     // Cast voodoo if there is an ally nearby
@@ -1433,13 +1609,13 @@ library CreepAutoCast initializer init requires RandomShit
             endif
 
             // Thunder clap
-            if (GetUnitAbilityLevel(creep, THUNDER_CLAP_CREEP_ABILITY_ID) > 0) then
+            if (GetUnitAbilityLevel(creep, THUNDER_CLAP_ABILITY_ID) > 0) then
                 set RoundCreepAbilCastChance = GetRandomInt(1, 5)
                 if (RoundCreepAbilCastChance == 1) then
                     if (GameModeShort == true) then
-                        call SetUnitAbilityLevel(creep, THUNDER_CLAP_CREEP_ABILITY_ID, R2I(RoundNumber * 1.2))
+                        call SetUnitAbilityLevel(creep, THUNDER_CLAP_ABILITY_ID, R2I(RoundNumber * 1.2))
                     else
-                        call SetUnitAbilityLevel(creep, THUNDER_CLAP_CREEP_ABILITY_ID, R2I(RoundNumber * 0.6))
+                        call SetUnitAbilityLevel(creep, THUNDER_CLAP_ABILITY_ID, R2I(RoundNumber * 0.6))
                     endif
 
                     // Cast thunder clap if there is a unit nearby
@@ -1469,6 +1645,94 @@ library CreepAutoCast initializer init requires RandomShit
 
                     if (CountUnitsInGroup(tempGroup) >= 1) then
                         call IssueImmediateOrder(creep, "stomp")
+                    endif
+
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                endif
+            endif
+
+            // Frozen Blast
+            if (GetUnitAbilityLevel(creep, FROZEN_BLAST_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 5)
+                if (RoundCreepAbilCastChance == 1) then
+                    if (GameModeShort == true) then
+                        call SetUnitAbilityLevel(creep, FROZEN_BLAST_ABILITY_ID, R2I(RoundNumber * 0.6))
+                    else
+                        call SetUnitAbilityLevel(creep, FROZEN_BLAST_ABILITY_ID, R2I(RoundNumber * 0.3))
+                    endif
+
+                    // Cast frozen blast if there is a unit nearby
+                    set tempGroup = GetUnitsInRangeOfLocMatching(250.00, creepLocation, Condition(function ThunderClapUnitFilter))
+
+                    if (CountUnitsInGroup(tempGroup) >= 1) then
+                        call IssueImmediateOrder(creep, "ritualdagger")
+                    endif
+
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                endif
+            endif
+
+            // Rockslide
+            if (GetUnitAbilityLevel(creep, ROCKSLIDE_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 5)
+                if (RoundCreepAbilCastChance == 1) then
+                    if (GameModeShort == true) then
+                        call SetUnitAbilityLevel(creep, ROCKSLIDE_ABILITY_ID, R2I(RoundNumber * 0.6))
+                    else
+                        call SetUnitAbilityLevel(creep, ROCKSLIDE_ABILITY_ID, R2I(RoundNumber * 0.3))
+                    endif
+
+                    // Cast rockslide if there is a unit nearby
+                    set tempGroup = GetUnitsInRangeOfLocMatching(250.00, creepLocation, Condition(function ThunderClapUnitFilter))
+
+                    if (CountUnitsInGroup(tempGroup) >= 1) then
+                        call IssueImmediateOrder(creep, "soullantern")
+                    endif
+
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                endif
+            endif
+
+            // Tornado
+            if (GetUnitAbilityLevel(creep, TORNADO_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 5)
+                if (RoundCreepAbilCastChance == 1) then
+                    if (GameModeShort == true) then
+                        call SetUnitAbilityLevel(creep, TORNADO_ABILITY_ID, R2I(RoundNumber * 0.6))
+                    else
+                        call SetUnitAbilityLevel(creep, TORNADO_ABILITY_ID, R2I(RoundNumber * 0.3))
+                    endif
+
+                    // Cast tornado if there is a unit nearby
+                    set tempGroup = GetUnitsInRangeOfLocMatching(800.00, creepLocation, Condition(function ThunderClapUnitFilter))
+
+                    if (CountUnitsInGroup(tempGroup) >= 1) then
+                        call IssueImmediateOrder(creep, "tornado")
+                    endif
+
+                    // Cleanup
+                    call DestroyGroup(tempGroup)
+                endif
+            endif
+
+            // Earthrend
+            if (GetUnitAbilityLevel(creep, EARTHREND_ABILITY_ID) > 0) then
+                set RoundCreepAbilCastChance = GetRandomInt(1, 5)
+                if (RoundCreepAbilCastChance == 1) then
+                    if (GameModeShort == true) then
+                        call SetUnitAbilityLevel(creep, EARTHREND_ABILITY_ID, R2I(RoundNumber * 0.6))
+                    else
+                        call SetUnitAbilityLevel(creep, EARTHREND_ABILITY_ID, R2I(RoundNumber * 0.3))
+                    endif
+
+                    // Cast earthrend if there is a unit nearby
+                    set tempGroup = GetUnitsInRangeOfLocMatching(800.00, creepLocation, Condition(function ThunderClapUnitFilter))
+
+                    if (CountUnitsInGroup(tempGroup) >= 1) then
+                        call IssueImmediateOrder(creep, "darkritual")
                     endif
 
                     // Cleanup

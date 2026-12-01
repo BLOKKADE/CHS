@@ -212,8 +212,8 @@ library TornadoAbility initializer Init
     //==================================================================
     // Public entry point — spawns at the CASTER'S position, no x/y needed
     //==================================================================
-    function CastTornado takes unit hero, integer lvl returns nothing
-        call TornadoInstance.create(hero, lvl)
+    function CastTornado takes unit caster, integer lvl returns nothing
+        call TornadoInstance.create(caster, lvl)
     endfunction
 
     private function Init takes nothing returns nothing

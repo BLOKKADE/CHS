@@ -97,12 +97,6 @@ library CritDamage requires RandomShit, Vampirism, Gnome, RemoveBuffs
                 call AbilStartCD(DamageSourceHero,CRUELTY_ABILITY_ID, 3)
             endif
 
-            //Creep Critical Strike
-            set i = GetUnitAbilityLevel(DamageSource,'ACct') //Critical Strike 
-            if i > 0 and GetRandomReal(0,100) <= 10 + baseCritChance * DamageSourceLuck then
-                set critDmg = critDmg + Dmg
-            endif
-
             //Blink Strike
             set i = GetUnitAbilityLevel(DamageSource,BLINK_STRIKE_ABILITY_ID) //Blink Strike
             if i > 0 and Damage.index.userType == DamageType_BlinkStrike then
